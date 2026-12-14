@@ -1280,7 +1280,7 @@ function render(){
  $("addDayBtn").onclick=()=>openModal(selected);
  const todays=tasks.filter(t=>Boolean(t.date)&&t.date<=selected&&addDays(t.date,(t.duration||1)-1)>=selected);
  $("dayTasks").innerHTML=todays.length?todays.map(taskHTML).join(""):'<div class="empty">這一天還沒有安排工作。</div>';
-  const pendingTasks=tasks.filter(t=>!t.date);$("pending").innerHTML=pendingTasks.length?pendingTasks.map(taskHTML).join(""):'<div class="empty">目前沒有待安排工作。</div>';
+  const pendingTasks=tasks.filter(t=>!t.planOnly&&!t.date);$("pending").innerHTML=pendingTasks.length?pendingTasks.map(taskHTML).join(""):'<div class="empty">目前沒有待安排工作。</div>';
  $("legend").innerHTML=categories.map(c=>`<div class="legenditem"><span class="dot" style="background:${esc(c.color)}"></span>${esc(c.name)}</div>`).join("");
  $("categoryMenu").innerHTML=categories.filter(isCategoryVisible).map(c=>{
   const open=expandedCategory===c.name;
@@ -3162,7 +3162,7 @@ function currentWorkRouteName(category,item){for(const c of categories)for(const
 function isWorkRoute(category,name,routeCategory,routeItem){const r=resolveWorkCategoryRoute(category,name);return r.category===routeCategory&&r.item===routeItem;}
 function openPlanManager(){
  const plans=tasks.filter(t=>isWorkRoute(t.category,t.name,"MQC","平面圖"));
- $("planRecords").innerHTML=plans.length?plans.map(t=>`<div class="planrecord"><div class="planrecordhead"><span>${t.date?pretty(t.date):"未設定日期"}</span><span><button type="button" onclick="editPlan('${t.id}')">編輯</button> <button type="button" onclick="deletePlanRecord('${t.id}')">刪除</button></span></div><div class="taskmeta">完成日期：${t.planCompleteDate?pretty(t.planCompleteDate):"尚未設定"}　｜　商品下架日期：${t.productDelistDate?pretty(t.productDelistDate):"尚未設定"}</div>${t.note?`<div class="sub">${esc(t.note)}</div>`:""}<div class="planrecordimgs">${(t.images||[]).map(src=>`<img src="${esc(src)}" alt="平面圖" onclick="viewPlanImage(this.src)">`).join("")||'<span class="sub">尚未新增圖片</span>'}</div></div>`).join(""):'<div class="empty">目前還沒有平面圖。按「新增平面圖」開始上傳。</div>';
+ $("planRecords").innerHTML=plans.length?plans.map(t=>`<div class="planrecord"><div class="planrecordhead"><span>${t.planOnly?"平面圖紀錄":t.date?pretty(t.date):"未設定日期"}</span><span><button type="button" onclick="editPlan('${t.id}')">編輯</button> <button type="button" onclick="deletePlanRecord('${t.id}')">刪除</button></span></div><div class="taskmeta">完成日期：${t.planCompleteDate?pretty(t.planCompleteDate):"尚未設定"}　｜　商品下架日期：${t.productDelistDate?pretty(t.productDelistDate):"尚未設定"}</div>${t.note?`<div class="sub">${esc(t.note)}</div>`:""}<div class="planrecordimgs">${(t.images||[]).map(src=>`<img src="${esc(src)}" alt="平面圖" onclick="viewPlanImage(this.src)">`).join("")||'<span class="sub">尚未新增圖片</span>'}</div></div>`).join(""):'<div class="empty">目前還沒有平面圖。按「新增平面圖」開始上傳。</div>';
  $("planBack").classList.add("show");
 }
 window.viewPlanImage=src=>{$("largePlanImage").src=src;$("imageViewer").classList.add("show")};
@@ -3172,7 +3172,7 @@ window.editPlan=id=>{const t=tasks.find(x=>x.id===id);window._returnToPlanList=t
 window.deletePlanRecord=id=>{const t=tasks.find(x=>x.id===id);if(!t)return;if(!confirm(`確定刪除這筆平面圖？共 ${(t.images||[]).length} 張圖片。`))return;const before=JSON.stringify(tasks);tasks=tasks.filter(x=>x.id!==id);if(!save()){tasks=JSON.parse(before);render();return}openPlanManager();window.detailToast?.("平面圖已刪除",()=>{tasks=JSON.parse(before);save();openPlanManager()});};
 $("closePlanBtn").onclick=()=>$("planBack").classList.remove("show");
 $("planBack").addEventListener("click",e=>{if(e.target===$("planBack"))$("planBack").classList.remove("show")});
-$("addPlanBtn").onclick=()=>{window._returnToPlanList=true;$("planBack").classList.remove("show");openModal(iso(new Date()));const route=currentWorkRouteName("MQC","平面圖");$("category").value=route.category;$("taskName").value=route.item;refreshTaskChoice();updateSpecialFields()};
+$("addPlanBtn").onclick=()=>{window._returnToPlanList=true;$("planBack").classList.remove("show");openModal("");const route=currentWorkRouteName("MQC","平面圖");$("category").value=route.category;$("taskName").value=route.item;refreshTaskChoice();updateSpecialFields()};
 window.addCategoryTask=category=>{
  if(category==="換檔"){
   const name=prompt("請輸入新的換檔工作名稱：");
@@ -3217,6 +3217,14 @@ function taskChoiceSaveable(category,item){
 }
 function refreshTaskChoice(){
  const choice=$("taskChoice");
+ choice.disabled=Boolean(window._returnToPlanList);
+ choice.closest(".field").hidden=Boolean(window._returnToPlanList);
+ if(window._returnToPlanList){
+  const route=isWorkRoute($("category").value,$("taskName").value,"MQC","平面圖")?{category:$("category").value,item:$("taskName").value}:currentWorkRouteName("MQC","平面圖");
+  $("category").value=route.category;$("taskName").value=route.item;
+  choice.innerHTML=`<option value="${esc(route.category)}||${esc(route.item)}">${esc(route.item)}</option>`;
+  return;
+ }
  const wanted=$("category").value+"||"+$("taskName").value;
  const sections=[];
  categories.forEach(c=>{
@@ -3245,7 +3253,7 @@ $("taskChoice").addEventListener("change",()=>{
  updateSpecialFields();
 });
 function openModal(date=null,t=null){
- editing=t?t.id:null;$("modalTitle").textContent=t?"編輯工作":"新增工作";
+ editing=t?t.id:null;$("modalTitle").textContent=window._returnToPlanList?(t?"編輯平面圖":"新增平面圖"):(t?"編輯工作":"新增工作");
  $("category").innerHTML=[...(t&&t.category&&!categories.some(c=>c.name===t.category)?[{name:t.category}]:[]),...categories].map(c=>`<option value="${esc(c.name)}">${esc(c.name)}</option>`).join("");
  $("category").value=t?t.category:(categories[0]?.name||"MQC");$("taskName").value=t?t.name:"";$("taskDate").value=t?(t.date||""):(date||"");$("taskNote").value=t?t.note||"":"";
  $("department").value=t?t.department||"":"";
@@ -3258,9 +3266,12 @@ function openModal(date=null,t=null){
  $("modalBack").classList.add("show");$("taskName").focus();
 }
 function updateSpecialFields(){
+ const planMode=Boolean(window._returnToPlanList);
+ $("taskDate").closest(".field").style.display=planMode?"none":"";
+ if($("smoothDateSeg"))$("smoothDateSeg").style.display=planMode?"none":"";
  
  $("shelfFields").style.display="none";
- $("imageFields").style.display=isWorkRoute($("category").value,$("taskName").value.trim(),"MQC","平面圖")?"block":"none";
+ $("imageFields").style.display=window._returnToPlanList&&isWorkRoute($("category").value,$("taskName").value.trim(),"MQC","平面圖")?"block":"none";
 }
 function renderImagePreview(){
  const old=editingImages.map((src,i)=>`<div class="imgtile"><img src="${esc(src)}" alt="平面圖圖片" onclick="viewPlanImage(this.src)"><button type="button" onclick="deletePlanImage(${i})">刪除</button></div>`).join("");
@@ -3322,8 +3333,12 @@ $("taskForm").addEventListener("submit",async e=>{
  try{
  if((!$("category").value||!$("taskName").value.trim())&&$("taskChoice").value){const parts=$("taskChoice").value.split("||");$("category").value=parts[0]||"";$("taskName").value=parts.slice(1).join("||");}
  const data={category:$("category").value,name:$("taskName").value.trim(),date:$("taskDate").value,note:$("taskNote").value.trim()};
+ if(window._returnToPlanList&&!isWorkRoute(data.category,data.name,"MQC","平面圖")){alert("平面圖管理僅可儲存平面圖。");return;}
  if(!data.category||!data.name){alert("還沒選到工作項目，存不起來。請在上方「工作項目」選一個；如果選單是空的，請到「更多→工作分類管理」新增項目。");$("taskChoice").focus();return;}
- if(isWorkRoute(data.category,data.name,"MQC","平面圖")){
+ if(window._returnToPlanList&&isWorkRoute(data.category,data.name,"MQC","平面圖")){
+  const existing=editing?tasks.find(x=>x.id===editing):null;
+  data.date=existing?.date||"";
+  data.planOnly=existing?Boolean(existing.planOnly):true;
   data.planCompleteDate=$("planCompleteDate").value;
   data.productDelistDate=$("productDelistDate").value;
   if(data.planCompleteDate&&data.productDelistDate&&data.productDelistDate<data.planCompleteDate){alert("商品下架日期早於完成日期，請確認日期。");return;}
@@ -3332,12 +3347,12 @@ $("taskForm").addEventListener("submit",async e=>{
   catch(err){alert("有圖片讀取失敗；原有圖片未變更，請移除失敗檔案後重試。");return;}
   data.images=[...editingImages,...compressed];
  }
- if(!editing&&tasks.some(t=>t.category===data.category&&t.name===data.name&&(t.date||"")===(data.date||"")&&(t.note||"")===(data.note||""))&&!confirm("已有相同分類、項目、日期與備註的工作。仍要再新增一筆？"))return;
+ if(!editing&&!data.planOnly&&tasks.some(t=>!t.planOnly&&t.category===data.category&&t.name===data.name&&(t.date||"")===(data.date||"")&&(t.note||"")===(data.note||""))&&!confirm("已有相同分類、項目、日期與備註的工作。仍要再新增一筆？"))return;
  let project; const previous=editing?{...tasks.find(x=>x.id===editing)}:null;const beforeTasks=JSON.stringify(tasks);
  if(editing){project=tasks.find(x=>x.id===editing);Object.assign(project,data)}
  else{project={id:makeId(),...data,done:false};tasks.push(project)}
- syncProjectFollowups(project,previous);
- if(data.date)selected=data.date;
+ if(!window._returnToPlanList)syncProjectFollowups(project,previous);
+ if(data.date&&!window._returnToPlanList)selected=data.date;
  if(save()){
    editingImages=data.images?[...data.images]:editingImages;newImageFiles=[];
    const next=window._detailSaveNext;window._detailSaveNext=false;closeModal();
@@ -3714,12 +3729,12 @@ function refreshCategories(){
 }
 function refreshPendingBadge(){
   const badge=byId('smoothPendingBadge');if(!badge)return;
-  const pending=tasks.filter(t=>!t.date&&isUnfinished(t));
+  const pending=tasks.filter(t=>!t.planOnly&&!t.date&&isUnfinished(t));
   badge.textContent=pending.length;badge.style.display=pending.length?'grid':'none';
 }
 function refreshPending(){
   const host=byId('pending');if(!host)return;
-  const pending=tasks.filter(t=>!t.date);
+  const pending=tasks.filter(t=>!t.planOnly&&!t.date);
   const cards=host.querySelectorAll(':scope > .task');
   cards.forEach((card,index)=>{
     const t=pending[index];if(!t||card.querySelector('.smooth-pending-actions'))return;
@@ -3752,7 +3767,7 @@ function captureScrollFocus(){
     value:active.value,selectionStart:active.selectionStart,selectionEnd:active.selectionEnd
   }:null;
   document.querySelectorAll('#pending .task').forEach((card,index)=>{
-    const pending=tasks.filter(t=>!t.date),input=card.querySelector('.smooth-pending-actions input[type="date"]');
+    const pending=tasks.filter(t=>!t.planOnly&&!t.date),input=card.querySelector('.smooth-pending-actions input[type="date"]');
     if(input&&pending[index])pendingDateDrafts[pending[index].id]=input.value;
   });
   return {scrollY:window.scrollY||0,descriptor};
