@@ -264,7 +264,7 @@ button.primary{background:var(--accent);border-color:var(--accent);color:white}b
           <h2>待安排工作</h2>
           <div class="sub" style="margin:-6px 0 7px">日期尚未確定，之後可再安排</div>
           <div id="pending"></div>
-          <button style="width:100%;margin-top:8px" id="addPendingBtn">＋ 新增待安排工作</button>
+          <button style="width:100%;margin-top:8px" id="addPendingBtn">＋ 新增待安排</button>
             </section></div>
       </section>
       <section class="panel" id="workCategoryPanel">
@@ -3573,7 +3573,7 @@ body{padding-bottom:calc(var(--smooth-nav-h) + env(safe-area-inset-bottom))}
 .smooth-cat-body{border-top:1px solid var(--line);padding:6px 10px 10px}
 .smooth-item{width:100%;display:flex;align-items:center;gap:8px;text-align:left;border:0;border-bottom:1px solid #eef0f4;background:#fff;padding:11px 4px;min-height:48px}
 .smooth-item:last-child{border-bottom:0}.smooth-item-name{flex:1;min-width:0;font-weight:650;overflow-wrap:anywhere}
-.smooth-detail{margin-top:14px}#smoothCategoryDetail:empty{display:none}#pendingPagePanel #pendingPanel{border:0;box-shadow:none;padding:0}#pendingPagePanel #pendingPanel>h2,#pendingPagePanel #pendingPanel>.sub,#addPendingBtn{display:none!important}.smooth-detail-head{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.smooth-detail{margin-top:14px}#smoothCategoryDetail:empty{display:none}#pendingPagePanel #pendingPanel{border:0;box-shadow:none;padding:0}#pendingPagePanel #pendingPanel>h2,#pendingPagePanel #pendingPanel>.sub{display:none!important}.smooth-detail-head{display:flex;align-items:center;justify-content:space-between;gap:10px}
 .smooth-detail-head h3{margin:0;font-size:17px}
 .smooth-pending-actions{display:flex;flex-wrap:wrap;gap:7px;margin:9px 0 2px 22px}
 .smooth-pending-actions button,.smooth-pending-actions input{min-height:40px}
@@ -3648,7 +3648,7 @@ function restoreTasks(snapshot,message){
   render();toast(message||'已復原');
 }
 function taskListHTML(list,emptyText,emptyAction){
-  if(!list.length)return '<div class="smooth-empty">'+sEsc(emptyText)+(emptyAction?'<br><button type="button" class="primary" onclick="smoothQuickAdd()">＋ 新增工作</button>':'')+'</div>';
+  if(!list.length)return '<div class="smooth-empty">'+sEsc(emptyText)+'</div>';
   return list.map(taskHTML).join('');
 }
 function routeOf(category,item){
@@ -3748,7 +3748,7 @@ function refreshPending(){
     card.appendChild(row);
   });
   const empty=host.querySelector('.empty');
-  if(empty)empty.innerHTML='目前沒有待安排工作。日期還不確定的工作可以先放這裡。<br><button type="button" class="primary" style="margin-top:10px" onclick="smoothQuickAdd(\'pending\')">＋ 新增待安排</button>';
+  if(empty)empty.innerHTML='目前沒有待安排工作。日期還不確定的工作可以先放這裡。';
 }
 function refreshBackupCard(){
   const host=byId('smoothBackupStatus');if(!host)return;
@@ -3936,15 +3936,16 @@ function setupModal(){
   observer.observe(byId('modalBack'),{attributes:true,attributeFilter:['class']});
 }
 function setupPanels(){
+  document.querySelectorAll(".smooth-fab").forEach(el=>el.remove());
   const workspace=document.querySelector('.workspace');
   const calendar=byId('calendarPanel');
   const pendingPage=document.createElement('section');pendingPage.id='pendingPagePanel';pendingPage.className='panel';
-  pendingPage.innerHTML='<div class="smooth-page-head"><div><h2>待安排</h2><p></p></div><button type="button" class="primary" onclick="smoothQuickAdd(\'pending\')">＋ 新增</button></div>';
+  pendingPage.innerHTML='<div class="smooth-page-head"><div><h2>待安排</h2><p></p></div></div>';
   calendar.after(pendingPage);
   const pending=byId('pendingPanel');if(pending)pendingPage.appendChild(pending);
   const categoryPanel=byId('workCategoryPanel');
   const categoryHead=categoryPanel.querySelector('.menuhead');
-  if(categoryHead)categoryHead.outerHTML='<div class="smooth-page-head"><div><h2>工作分類</h2><p></p></div><button type="button" class="primary" onclick="smoothQuickAdd()">＋ 新增</button></div>';
+  if(categoryHead)categoryHead.outerHTML='<div class="smooth-page-head"><div><h2>工作分類</h2><p></p></div></div>';
   const search=document.createElement('div');search.className='smooth-search';
   search.innerHTML='<input id="smoothCategorySearch" type="search" placeholder="搜尋分類、工作項目或備註" aria-label="搜尋分類、工作項目或備註"><div id="smoothSearchResults" class="smooth-search-results"></div>';
   byId('categoryPageContent').before(search);
@@ -3972,8 +3973,7 @@ function setupPanels(){
     +'<button type="button" data-nav="pendingPagePanel" onclick="smoothShowPage(\'pendingPagePanel\')"><span class="navicon">◷</span><span>待安排</span><span class="smooth-nav-badge" id="smoothPendingBadge" style="display:none"></span></button>'
     +'<button type="button" data-nav="settingsPanel" onclick="smoothShowPage(\'settingsPanel\')"><span class="navicon">•••</span><span>更多</span></button>';
   oldNav.replaceWith(nav);
-  const fab=document.createElement('button');fab.type='button';fab.className='smooth-fab';fab.textContent='＋ 新增工作';fab.onclick=()=>window.smoothQuickAdd();
-  document.body.appendChild(fab);
+
 }
 function wrapCore(){
   const originalRender=render;
