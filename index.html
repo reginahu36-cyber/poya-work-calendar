@@ -17,7 +17,7 @@ button.primary{background:var(--accent);border-color:var(--accent);color:white}b
 .weekdays,.calendar{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px}.weekday{text-align:center;color:var(--muted);font-size:12px;padding:7px 0}
 .day{min-height:105px;border:1px solid var(--line);border-radius:11px;padding:7px;background:#fff;cursor:pointer;overflow:hidden}.day:hover{border-color:#b9b1f2}.day.other{background:#fafbfc;color:#aab0bb}.day.selected{outline:2px solid var(--accent);background:#faf9ff}.day.today .num{background:var(--accent);color:#fff}
 .num{display:inline-flex;width:25px;height:25px;align-items:center;justify-content:center;border-radius:50%;font-size:13px;font-weight:650;margin-bottom:5px}
-.event{font-size:11px;line-height:1.35;padding:3px 5px;border-radius:5px;margin:3px 0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#263044}
+.event{display:flex;align-items:center;gap:4px;font-size:11px;line-height:1.35;padding:3px 5px;border-radius:5px;margin:3px 0;overflow:hidden;color:#263044;min-width:0}.event-dot{width:6px;height:6px;border-radius:50%;flex:none}.event-name{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.event.done{opacity:.45}.event.done .event-name{text-decoration:line-through}
 .more{font-size:10px;color:var(--muted);padding:2px 4px}
 .legend{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:9px 12px;margin-top:15px}.legenditem{font-size:12px;display:flex;align-items:center;gap:7px;color:#51596a}.dot{width:9px;height:9px;border-radius:50%;flex:none}
 .side{display:flex;flex-direction:column;gap:14px}.side h2{font-size:16px;margin:0 0 12px}.selecteddate{font-size:13px;color:var(--muted);margin:-5px 0 12px}
@@ -27,7 +27,7 @@ button.primary{background:var(--accent);border-color:var(--accent);color:white}b
 .mobilehint{display:none}
 #workCategoryPanel,#settingsPanel{display:none}
 @media(max-width:850px){.layout{grid-template-columns:1fr}.side{display:grid;grid-template-columns:1fr 1fr}.day{min-height:85px}.legend{grid-template-columns:repeat(2,1fr)}}
-@media(max-width:560px){.app{padding:17px 10px 28px}.top{align-items:flex-start}h1{font-size:22px}.sub{max-width:220px}.actions button{padding:8px 10px;font-size:12px}.panel{padding:11px}.monthtitle{font-size:18px}.weekdays,.calendar{gap:3px}.day{min-height:76px;padding:4px;border-radius:8px}.num{width:22px;height:22px;font-size:12px;margin-bottom:3px}.event{font-size:9px;padding:2px 3px;margin:2px 0}.more{font-size:9px;padding:1px}.side{display:flex}.legend{gap:8px}.weekday{font-size:11px}}
+@media(max-width:560px){.app{padding:17px 10px 28px}.top{align-items:flex-start}h1{font-size:22px}.sub{max-width:220px}.actions button{padding:8px 10px;font-size:12px}.panel{padding:11px}.monthtitle{font-size:18px}.weekdays,.calendar{gap:3px}.day{min-height:88px;padding:4px 3px;border-radius:8px}.num{width:22px;height:22px;font-size:12px;margin-bottom:3px}.event{font-size:11px;padding:2px 3px;margin:2px 0;gap:3px}.more{font-size:10px;padding:1px 3px}.side{display:flex}.legend{gap:8px}.weekday{font-size:11px}}
 
 .layout{grid-template-columns:245px minmax(0,1fr)}
 .workmenu{background:var(--card);border:1px solid var(--line);border-radius:17px;box-shadow:var(--shadow);padding:12px;align-self:start}
@@ -320,6 +320,7 @@ button.primary{background:var(--accent);border-color:var(--accent);color:white}b
             </button>
           </div>
         </div>
+        <div id="appVersion" style="text-align:center;color:var(--muted);font-size:12px;padding:18px 0 6px">v2026-12-15 03:38</div>
       </section>
     </main>
   </div>
@@ -560,7 +561,7 @@ button.primary{background:var(--accent);border-color:var(--accent);color:white}b
    <h2 style="margin:0">工作分類管理</h2>
    <button type="button" onclick="closeWorkCategorySettings()">完成</button>
   </div>
-  <div class="sub" style="margin:8px 0 14px">眼睛切換顯示／隱藏；隱藏只影響版面，紀錄都保留。</div>
+  <div class="sub" style="margin:8px 0 14px">隱藏只藏分類頁入口，日期工作照常。</div>
   <div id="workCategorySettingsList"></div>
   <button type="button" class="primary" style="width:100%;margin-top:12px" onclick="editWorkCategory()">＋ 新增工作分類</button>
   <div class="sub" style="margin-top:10px">刪分類／項目不刪既有紀錄。</div>
@@ -587,7 +588,7 @@ button.primary{background:var(--accent);border-color:var(--accent);color:white}b
 <div class="modalback" id="modalBack">
   <form class="modal" id="taskForm">
     <h2 id="modalTitle">新增工作</h2>
-    <div class="field"><label for="taskChoice">工作項目</label><select id="taskChoice" required></select></div>
+    <div class="field"><label for="taskChoice">工作項目</label><select id="taskChoice"></select></div>
     <div style="display:none"><select id="category"></select><input id="taskName" list="suggestions"><datalist id="suggestions"></datalist></div>
     <div class="field" id="shelfFields" style="display:none">
       <label for="department">部門／貨架座數名稱</label>
@@ -1001,7 +1002,7 @@ if(!localStorage.getItem("po_yat_link_migrated_v1")){
  localStorage.setItem("po_yat_link_migrated_v1","1");
 }
 function persistWorkCategories(){try{localStorage.setItem(WORK_CATEGORY_KEY,JSON.stringify(categories));return true;}catch(e){alert("工作分類儲存失敗，請先完整備份並清理瀏覽器空間："+e.message);return false;}}
-// 隱藏只管「工作分類」版面與日常選單；工作紀錄、排程、月曆與待安排都不受影響。
+// 隱藏只藏工作分類頁的工具入口；日期工作、新增選單與搜尋紀錄照常。
 function isCategoryHidden(c){return !c||c.hidden===true;}
 function isItemHidden(c,item){return isCategoryHidden(c)||(Array.isArray(c.hiddenItems)&&c.hiddenItems.includes(item));}
 function visibleCategoryItems(c){return (c.items||[]).filter(item=>!isItemHidden(c,item));}
@@ -1268,7 +1269,8 @@ function render(){
  let cells="";
  for(let i=0;i<42;i++){
   const d=new Date(start);d.setDate(start.getDate()+i);const key=iso(d),dayTasks=tasks.filter(t=>Boolean(t.date)&&t.date<=key&&addDays(t.date,(t.duration||1)-1)>=key);
-  cells+=`<div class="day ${d.getMonth()!==view.getMonth()?"other":""} ${key===selected?"selected":""} ${key===iso(now)?"today":""}" data-date="${key}"><div class="num">${d.getDate()}</div>${dayTasks.slice(0,3).map(t=>`<div class="event" style="background:${cat(t.category).color}20;border-left:3px solid ${cat(t.category).color}">${esc(t.name)}</div>`).join("")}${dayTasks.length>3?`<div class="more">＋${dayTasks.length-3} 項</div>`:""}</div>`;
+  const shown=[...dayTasks].sort((a,b)=>(a.done?1:0)-(b.done?1:0));
+  cells+=`<div class="day ${d.getMonth()!==view.getMonth()?"other":""} ${key===selected?"selected":""} ${key===iso(now)?"today":""}" data-date="${key}"><div class="num">${d.getDate()}</div>${shown.slice(0,2).map(t=>`<div class="event${t.done?" done":""}" title="${esc(t.title||t.name||"未命名工作")}" style="background:${cat(t.category).color}20"><i class="event-dot" style="background:${cat(t.category).color}"></i><span class="event-name">${esc(t.title||t.name||"未命名工作")}</span></div>`).join("")}${dayTasks.length>2?`<div class="more">+${dayTasks.length-2}</div>`:""}</div>`;
  }
  $("calendar").innerHTML=cells;
  $("calendar").querySelectorAll(".day").forEach(el=>el.addEventListener("click",()=>{selected=el.dataset.date;render()}));
@@ -3208,32 +3210,44 @@ window.openExtensionExpiryCheck=(taskDate)=>{
 };
 function taskHTML(t){return `<div class="task ${t.done?"done":""}"><div class="taskhead"><input type="checkbox" ${t.done?"checked":""} onchange="toggleTask('${t.id}')"><span class="taskname">${esc(t.name)}</span><span class="tag" style="background:${cat(t.category).color}20;color:${cat(t.category).color}">${esc(t.category)}</span></div>${t.department||t.shelfItem?`<div class="taskmeta">${esc(t.department||"未填部門")}｜${esc(t.shelfItem||"未填品項")}</div>`:""}${t.note?`<div class="taskmeta">${esc(t.note)}</div>`:""}${t.images&&t.images.length?`<div class="imagepreview">${t.images.map(src=>`<div class="imgtile"><img src="${esc(src)}" alt="平面圖"></div>`).join("")}</div>`:""}<div class="taskbuttons">${t.name==="延檔"?`<button onclick="openExtensionExpiryCheck('${t.date||""}')">檢查陳列到期</button>`:""}${t.date?"":`<button onclick="schedule('${t.id}')">安排日期</button>`}<button onclick="editTask('${t.id}')">編輯</button><button onclick="removeTask('${t.id}')">刪除</button></div></div>`}
 function esc(s){return String(s||"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
+function taskChoiceSaveable(category,item){
+ // 預設優先選一般項目；模組項目在表單內也能存一般工作，但不當預設。平面圖可直接存。
+ if(category==="MQC"&&item==="平面圖")return true;
+ return !(typeof isSpecial==="function"&&isSpecial(category,item));
+}
 function refreshTaskChoice(){
  const choice=$("taskChoice");
  const wanted=$("category").value+"||"+$("taskName").value;
- let html=categories.filter(isCategoryVisible).map(c=>`<optgroup label="${esc(c.name)}">${visibleCategoryItems(c).map(item=>`<option value="${esc(c.name)}||${esc(item)}">${esc(item)}</option>`).join("")}</optgroup>`).join("");
+ const sections=[];
+ categories.forEach(c=>{
+  const items=(c.items||[]).slice();
+  if(items.length)sections.push({label:c.name,c,items});
+ });
+ let html=sections.map(g=>`<optgroup label="${esc(g.label)}">${g.items.map(item=>`<option value="${esc(g.c.name)}||${esc(item)}">${esc(item)}</option>`).join("")}</optgroup>`).join("");
  const curCat=categories.find(c=>c.name===$("category").value);
- if($("category").value&&$("taskName").value&&(!curCat||isItemHidden(curCat,$("taskName").value)||!curCat.items.includes($("taskName").value))){
-  html+=`<optgroup label="${esc($("category").value)}（目前值）"><option value="${esc(wanted)}">${esc($("taskName").value)}${curCat&&isItemHidden(curCat,$("taskName").value)?"（已隱藏）":""}</option></optgroup>`;
+ if(editing&&$("category").value&&$("taskName").value&&(!curCat||!curCat.items.includes($("taskName").value))){
+  html+=`<optgroup label="${esc($("category").value)}（目前值）"><option value="${esc(wanted)}">${esc($("taskName").value)}</option></optgroup>`;
  }
+ if(!html)html='<option value="">尚無工作項目，請先到「更多→工作分類管理」新增項目</option>';
  choice.innerHTML=html;
- choice.value=wanted;
+ const options=[...choice.querySelectorAll("option")].map(o=>o.value).filter(Boolean);
+ if(options.includes(wanted)){choice.value=wanted;return;}
+ const parsed=options.map(v=>{const i=v.indexOf("||");return{value:v,category:v.slice(0,i),item:v.slice(i+2)};});
+ const pick=parsed.find(o=>o.category===$("category").value&&taskChoiceSaveable(o.category,o.item))
+  ||parsed.find(o=>taskChoiceSaveable(o.category,o.item))
+  ||parsed[0];
+ if(pick){choice.value=pick.value;$("category").value=pick.category;$("taskName").value=pick.item;}
 }
 $("taskChoice").addEventListener("change",()=>{
  const parts=$("taskChoice").value.split("||");
- $("category").value=parts[0]||"MQC";$("taskName").value=parts.slice(1).join("||");
- const route=resolveWorkCategoryRoute($("category").value,$("taskName").value);
- if(!editing&&!(route.category==="MQC"&&route.item==="平面圖")){
-  const special={"MQC|MQC退貨":()=>window.openMqcReturns?.(),"專案|專案執行":()=>openProjectProgress(),"訂貨|OPL":()=>openOplManager("orders"),"訂貨|第一單":()=>openFirstOrder(),"承租|承租相關事項":()=>openRentManager(),"承租|承租核對":()=>openRentManager()};
-  const key=route.category+"|"+route.item;
-  if(special[key]||route.category==="換檔"){closeModal();if(route.category==="換檔")openChangeoverManager($("taskName").value);else special[key]();return;}
- }
+ $("category").value=parts[0]||"";$("taskName").value=parts.slice(1).join("||");
+ // 新增/編輯表單內選任何項目都不跳模組，照一般工作存檔；模組只從工作分類點項目本身進入。
  updateSpecialFields();
 });
 function openModal(date=null,t=null){
  editing=t?t.id:null;$("modalTitle").textContent=t?"編輯工作":"新增工作";
- $("category").innerHTML=[...(t&&t.category&&!categories.filter(isCategoryVisible).some(c=>c.name===t.category)?[{name:t.category}]:[]),...categories.filter(isCategoryVisible)].map(c=>`<option value="${esc(c.name)}">${esc(c.name)}</option>`).join("");
- $("category").value=t?t.category:(categories.find(isCategoryVisible)?.name||"MQC");$("taskName").value=t?t.name:"";$("taskDate").value=t?(t.date||""):(date||"");$("taskNote").value=t?t.note||"":"";
+ $("category").innerHTML=[...(t&&t.category&&!categories.some(c=>c.name===t.category)?[{name:t.category}]:[]),...categories].map(c=>`<option value="${esc(c.name)}">${esc(c.name)}</option>`).join("");
+ $("category").value=t?t.category:(categories[0]?.name||"MQC");$("taskName").value=t?t.name:"";$("taskDate").value=t?(t.date||""):(date||"");$("taskNote").value=t?t.note||"":"";
  $("department").value=t?t.department||"":"";
  $("shelfItem").value=t?t.shelfItem||"":"";
  $("planCompleteDate").value=t?t.planCompleteDate||"":"";
@@ -3306,8 +3320,9 @@ $("planImages").addEventListener("change",e=>{const files=Array.from(e.target.fi
 $("taskForm").addEventListener("submit",async e=>{
  e.preventDefault();if(window._taskSubmitting)return;window._taskSubmitting=true;const submitBtn=e.target.querySelector('button[type="submit"]');if(submitBtn)submitBtn.disabled=true;
  try{
+ if((!$("category").value||!$("taskName").value.trim())&&$("taskChoice").value){const parts=$("taskChoice").value.split("||");$("category").value=parts[0]||"";$("taskName").value=parts.slice(1).join("||");}
  const data={category:$("category").value,name:$("taskName").value.trim(),date:$("taskDate").value,note:$("taskNote").value.trim()};
- if(!data.category||!data.name){alert("請先選擇工作分類與工作項目。");return;}
+ if(!data.category||!data.name){alert("還沒選到工作項目，存不起來。請在上方「工作項目」選一個；如果選單是空的，請到「更多→工作分類管理」新增項目。");$("taskChoice").focus();return;}
  if(isWorkRoute(data.category,data.name,"MQC","平面圖")){
   data.planCompleteDate=$("planCompleteDate").value;
   data.productDelistDate=$("productDelistDate").value;
@@ -3538,15 +3553,11 @@ body{padding-bottom:calc(var(--smooth-nav-h) + env(safe-area-inset-bottom))}
 .smooth-cat-head{width:100%;border:0;background:#fff;text-align:left;padding:14px;display:flex;gap:10px;align-items:center;min-height:64px}
 .smooth-cat-dot{width:13px;height:13px;border-radius:50%;background:var(--cat);flex:none}
 .smooth-cat-title{flex:1;min-width:0}.smooth-cat-title strong{display:block;font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.smooth-cat-counts{display:flex;flex-wrap:wrap;gap:5px;margin-top:6px}
 .smooth-chip{font-size:11px;line-height:1;padding:5px 7px;border-radius:99px;background:#f2f3f7;color:#5b6474;white-space:nowrap}
 .smooth-chip.module{background:#eef2ff;color:#4338ca;font-weight:750}
 .smooth-cat-body{border-top:1px solid var(--line);padding:6px 10px 10px}
 .smooth-item{width:100%;display:flex;align-items:center;gap:8px;text-align:left;border:0;border-bottom:1px solid #eef0f4;background:#fff;padding:11px 4px;min-height:48px}
 .smooth-item:last-child{border-bottom:0}.smooth-item-name{flex:1;min-width:0;font-weight:650;overflow-wrap:anywhere}
-.smooth-recent{margin-top:8px;background:#f8f9fb;border-radius:11px;padding:9px 10px}
-.smooth-recent h4{margin:0 0 6px;font-size:12px;color:var(--muted)}
-.smooth-recent button{display:flex;width:100%;gap:8px;justify-content:space-between;border:0;background:transparent;padding:7px 0;text-align:left;font-size:13px}
 .smooth-detail{margin-top:14px}#smoothCategoryDetail:empty{display:none}#pendingPagePanel #pendingPanel{border:0;box-shadow:none;padding:0}#pendingPagePanel #pendingPanel>h2,#pendingPagePanel #pendingPanel>.sub,#addPendingBtn{display:none!important}.smooth-detail-head{display:flex;align-items:center;justify-content:space-between;gap:10px}
 .smooth-detail-head h3{margin:0;font-size:17px}
 .smooth-pending-actions{display:flex;flex-wrap:wrap;gap:7px;margin:9px 0 2px 22px}
@@ -3562,17 +3573,14 @@ body{padding-bottom:calc(var(--smooth-nav-h) + env(safe-area-inset-bottom))}
 .smooth-toast{position:fixed;left:50%;bottom:calc(var(--smooth-nav-h) + 18px + env(safe-area-inset-bottom));transform:translate(-50%,16px);z-index:12000;background:#202532;color:#fff;border-radius:13px;padding:11px 12px 11px 15px;display:flex;align-items:center;gap:12px;box-shadow:0 12px 34px rgba(0,0,0,.28);opacity:0;pointer-events:none;transition:.22s;max-width:calc(100vw - 28px)}
 .smooth-toast.show{opacity:1;transform:translate(-50%,0);pointer-events:auto}
 .smooth-toast button{border:0;background:#fff;color:#202532;font-weight:800;min-height:38px}
-.smooth-dots{display:none}
 button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid rgba(105,87,216,.35);outline-offset:2px}
 @media(max-width:850px){
  .app{padding:14px 10px 24px}.top .actions{display:none}
  #categoryPageContent{grid-template-columns:1fr}
- .calendar{gap:4px}.day{min-height:62px;padding:5px 3px;border-radius:10px;text-align:center}
- .day .event,.day .more{display:none!important}
- .day .num{margin:0 auto 4px}
- .smooth-dots{display:flex;justify-content:center;align-items:center;gap:3px;min-height:12px}
- .smooth-dots i{width:7px;height:7px;border-radius:50%;display:block}
- .smooth-dots b{font-size:10px;color:var(--muted);margin-left:2px}
+ .calendar{gap:3px}.day{min-height:88px;padding:5px 2px;border-radius:10px;text-align:left}
+ .day .event{font-size:11px;padding:2px;margin:2px 0;gap:2px}.day .event-dot{width:5px;height:5px}
+ .day .more{font-size:10px;padding:1px 3px}
+ .day .num{margin:0 0 4px}
  .legend{display:none}
  .monthbar{position:sticky;top:0;z-index:4;background:var(--bg);padding:8px 0}
  .modalback{align-items:flex-end;padding:0}
@@ -3628,12 +3636,6 @@ function taskListHTML(list,emptyText,emptyAction){
   if(!list.length)return '<div class="smooth-empty">'+sEsc(emptyText)+(emptyAction?'<br><button type="button" class="primary" onclick="smoothQuickAdd()">＋ 新增工作</button>':'')+'</div>';
   return list.map(taskHTML).join('');
 }
-function countsFor(list){
-  return {
-    pending:list.filter(t=>!t.date&&isUnfinished(t)).length,
-    unfinished:list.filter(isUnfinished).length
-  };
-}
 function routeOf(category,item){
   try{return resolveWorkCategoryRoute(category,item);}catch(e){return {category,item};}
 }
@@ -3647,41 +3649,34 @@ function isSpecial(category,item){
     '訂貨\u0000OPL','訂貨\u0000第一單'
   ]).has(key);
 }
+window.isSpecial=isSpecial;
 function specialLabel(category,item){
   const r=routeOf(category,item);
   if(r.category==='換檔')return '換檔模組';
   return '專用模組';
 }
-function recentHTML(list){
-  const recent=list.slice().sort((a,b)=>String(b.date||'').localeCompare(String(a.date||''))).slice(0,3);
-  if(!recent.length)return '<div class="smooth-recent"><h4>最近工作</h4><div class="sub">尚無紀錄，點上方項目可查看並新增。</div></div>';
-  return '<div class="smooth-recent"><h4>最近工作</h4>'+recent.map(t=>'<button type="button" onclick="editTask(\''+sEsc(t.id)+'\')"><span>'+sEsc(t.name)+(t.done?'（完成）':'')+'</span><span>'+sEsc(t.date?pretty(t.date):'待安排')+'</span></button>').join('')+'</div>';
-}
 function categoryCard(c,orphan){
   if(!orphan&&!isCategoryVisible(c))return '';
   const visItems=orphan?(c.items||[]):visibleCategoryItems(c);
-  const list=tasks.filter(t=>t.category===c.name&&(orphan||visItems.some(i=>i.toLowerCase()===String(t.name).toLowerCase())||!(c.items||[]).some(i=>i.toLowerCase()===String(t.name).toLowerCase())));
-  const counts=countsFor(list);
+  const list=tasks.filter(t=>t.category===c.name);
   const q=categoryQuery.trim().toLowerCase();
   const items=visItems.filter(item=>!q||c.name.toLowerCase().includes(q)||item.toLowerCase().includes(q)||list.some(t=>String(t.name).toLowerCase()===String(item).toLowerCase()&&(t.category+' '+t.name+' '+(t.note||'')).toLowerCase().includes(q)));
   if(q&&!c.name.toLowerCase().includes(q)&&!items.length)return '';
   const open=expandedCategory===c.name||Boolean(q);
   const itemRows=items.map(item=>{
     const found=list.filter(t=>String(t.name).toLowerCase()===String(item).toLowerCase());
-    const fc=countsFor(found), special=isSpecial(c.name,item);
+    const special=isSpecial(c.name,item);
     return '<button type="button" class="smooth-item" onclick="smoothCategoryItem(\''+sEsc(c.name)+'\',\''+sEsc(item)+'\')">'
       +'<span class="smooth-item-name">'+sEsc(item==='承租相關事項'?'承租核對':item)+'</span>'
       +(special?'<span class="smooth-chip module">'+sEsc(specialLabel(c.name,item))+'</span>':'<span class="smooth-chip">一般工作</span>')
-      +(fc.pending?'<span class="smooth-chip">待安排 '+fc.pending+'</span>':'')
-      +(fc.unfinished?'<span class="smooth-chip">未完成 '+fc.unfinished+'</span>':'')
       +'<span aria-hidden="true">›</span></button>';
   }).join('');
   return '<article class="smooth-cat-card" data-category="'+sEsc(c.name)+'" style="--cat:'+sEsc(c.color||'#999999')+'">'
     +'<button type="button" class="smooth-cat-head" onclick="toggleCategory(\''+sEsc(c.name)+'\')" aria-expanded="'+open+'">'
     +'<span class="smooth-cat-dot"></span><span class="smooth-cat-title"><strong>'+sEsc(orphan?'未分類（原分類：'+c.name+'）':c.name)+'</strong>'
-    +'<span class="smooth-cat-counts"><span class="smooth-chip">待安排 '+counts.pending+'</span><span class="smooth-chip">未完成 '+counts.unfinished+'</span></span></span>'
+    +'</span>'
     +'<span aria-hidden="true">'+(open?'⌄':'›')+'</span></button>'
-    +(open?'<div class="smooth-cat-body">'+(itemRows?itemRows:'<div class="smooth-empty">這個分類還沒有工作項目。可到「更多 → 工作分類」新增。</div>')+recentHTML(list)+'</div>':'')
+    +(open?'<div class="smooth-cat-body">'+(itemRows?itemRows:'<div class="smooth-empty">這個分類還沒有工作項目。可到「更多 → 工作分類」新增。</div>')+'</div>':'')
     +'</article>';
 }
 function refreshCategories(){
@@ -3712,7 +3707,7 @@ function refreshCategories(){
     const q=categoryQuery.trim().toLowerCase();
     if(!q){results.innerHTML='';}
     else{
-      const found=tasks.filter(t=>{const cc=categories.find(x=>x.name===t.category);if(cc&&isItemHidden(cc,t.name))return false;return (t.category+' '+t.name+' '+(t.note||'')).toLowerCase().includes(q);}).slice(0,20);
+      const found=tasks.filter(t=>(t.category+' '+t.name+' '+(t.note||'')).toLowerCase().includes(q)).slice(0,20);
       results.innerHTML='<div class="smooth-section"><h3>符合的工作（'+found.length+'）</h3>'+taskListHTML(found,'沒有符合的工作紀錄。',false)+'</div>';
     }
   }
@@ -3739,17 +3734,6 @@ function refreshPending(){
   });
   const empty=host.querySelector('.empty');
   if(empty)empty.innerHTML='目前沒有待安排工作。日期還不確定的工作可以先放這裡。<br><button type="button" class="primary" style="margin-top:10px" onclick="smoothQuickAdd(\'pending\')">＋ 新增待安排</button>';
-}
-function refreshCalendarDots(){
-  document.querySelectorAll('#calendar .day').forEach(day=>{
-    day.querySelector('.smooth-dots')?.remove();
-    const date=day.dataset.date;if(!date)return;
-    const list=tasks.filter(t=>taskCovers(t,date));
-    if(!list.length)return;
-    const dots=document.createElement('div');dots.className='smooth-dots';dots.setAttribute('aria-label',list.length+' 項工作');
-    dots.innerHTML=list.slice(0,4).map(t=>'<i style="background:'+sEsc(cat(t.category).color)+'"></i>').join('')+(list.length>4?'<b>+'+(list.length-4)+'</b>':'<b>'+list.length+'</b>');
-    day.appendChild(dots);
-  });
 }
 function refreshBackupCard(){
   const host=byId('smoothBackupStatus');if(!host)return;
@@ -3790,7 +3774,7 @@ function restoreScrollFocus(ctx){
 }
 function smoothRefresh(){
   const ctx=captureScrollFocus();
-  try{refreshPendingBadge();refreshCategories();refreshPending();refreshCalendarDots();refreshBackupCard();}
+  try{refreshPendingBadge();refreshCategories();refreshPending();refreshBackupCard();}
   catch(e){console.error('Smooth UX refresh failed',e);}
   restoreScrollFocus(ctx);
 }
@@ -3869,8 +3853,8 @@ window.smoothQuickAdd=function(mode){
   if(!mode&&currentPage==='pendingPagePanel')mode='pending';
   const date=mode==='pending'?'':(currentPage==='calendarPanel'?selected:todayISO());
   openModal(date);
-  let choice=categoryDetail||(currentPage==='workCategoryPanel'&&expandedCategory?{category:expandedCategory,item:(visibleCategoryItems(categories.find(c=>c.name===expandedCategory)||{items:[]}).find(item=>!isSpecial(expandedCategory,item)))}:null);if(choice&&isSpecial(choice.category,choice.item))choice=null;
-  if(choice&&choice.item&&categories.some(c=>c.name===choice.category&&visibleCategoryItems(c).includes(choice.item))){
+  let choice=categoryDetail||(currentPage==='workCategoryPanel'&&expandedCategory?{category:expandedCategory,item:((categories.find(c=>c.name===expandedCategory)||{items:[]}).items||[]).find(item=>!isSpecial(expandedCategory,item))}:null);if(choice&&isSpecial(choice.category,choice.item))choice=null;
+  if(choice&&choice.item&&categories.some(c=>c.name===choice.category&&(c.items||[]).includes(choice.item))){
     byId('category').value=choice.category;byId('taskName').value=choice.item;
     refreshTaskChoice();updateSpecialFields();syncDateSegment();
   }
@@ -4015,8 +3999,8 @@ function wrapCore(){
     originalOpenModal(date,t);
     if(!t){
       let last=null;try{last=JSON.parse(localStorage.getItem('po_yat_smooth_last_choice_v1')||'null');}catch(e){}
-      const valid=last&&categories.some(c=>c.name===last.category&&visibleCategoryItems(c).includes(last.item))&&!isSpecial(last.category,last.item);
-      const fallback=categories.filter(isCategoryVisible).map(c=>({name:c.name,items:visibleCategoryItems(c).filter(item=>!isSpecial(c.name,item))})).find(c=>c.items.length);
+      const valid=last&&categories.some(c=>c.name===last.category&&(c.items||[]).includes(last.item))&&taskChoiceSaveable(last.category,last.item);
+      const fallback=categories.map(c=>({name:c.name,items:(c.items||[]).filter(item=>taskChoiceSaveable(c.name,item))})).find(c=>c.items.length);
       const choice=valid?last:(fallback?{category:fallback.name,item:fallback.items[0]}:null);
       if(choice){byId('category').value=choice.category;byId('taskName').value=choice.item;refreshTaskChoice();updateSpecialFields();}
       if(date===null||date===undefined)byId('taskDate').value=todayISO();
