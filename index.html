@@ -1035,7 +1035,6 @@ function openChangeoverManager(category){
  if(!CO_ITEMS.includes(category)){CO_ITEMS.push(category);localStorage.setItem("po_yat_changeover_items_v1",JSON.stringify(CO_ITEMS));}
  activeCoCategory=category;
  $("changeoverBack").querySelector("h2").textContent=activeCoCategory+"｜檔期管理";
- $("changeoverBack").querySelector(".sub").textContent="只顯示「"+activeCoCategory+"」的檔期紀錄；其他陳列分類各自獨立管理。";
  renderChangeoverRecords();
  $("changeoverBack").classList.add("show");
 }
