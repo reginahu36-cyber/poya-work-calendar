@@ -264,7 +264,6 @@ button.primary{background:var(--accent);border-color:var(--accent);color:white}b
           <h2>待安排工作</h2>
           <div class="sub" style="margin:-6px 0 7px">日期尚未確定，之後可再安排</div>
           <div id="pending"></div>
-          <button style="width:100%;margin-top:8px" id="addPendingBtn">＋ 新增待安排工作</button>
             </section></div>
       </section>
       <section class="panel" id="workCategoryPanel">
@@ -320,7 +319,7 @@ button.primary{background:var(--accent);border-color:var(--accent);color:white}b
             </button>
           </div>
         </div>
-        <div id="appVersion" style="text-align:center;color:var(--muted);font-size:12px;padding:18px 0 6px">v2026-12-15 03:38</div>
+        <div id="appVersion" style="text-align:center;color:var(--muted);font-size:12px;padding:18px 0 6px">v2026-12-21 便條照片防呆版</div>
       </section>
     </main>
   </div>
@@ -1509,15 +1508,16 @@ function getPhotoDb(){
 }
 async function compressPhotoBlob(file){
  if(!file||!String(file.type||"").startsWith("image/")||file.type==="image/gif")return file;
+ let url;
  try{
-  const url=URL.createObjectURL(file),img=await new Promise((resolve,reject)=>{const i=new Image();i.onload=()=>resolve(i);i.onerror=reject;i.src=url;});
+  url=URL.createObjectURL(file);const img=await new Promise((resolve,reject)=>{const i=new Image();i.onload=()=>resolve(i);i.onerror=reject;i.src=url;});
   const max=2000,scale=Math.min(1,max/Math.max(img.width,img.height));
-  if(scale===1&&file.size<900000){URL.revokeObjectURL(url);return file;}
+  if(scale===1&&file.size<900000){return file;}
   const canvas=document.createElement("canvas");canvas.width=Math.max(1,Math.round(img.width*scale));canvas.height=Math.max(1,Math.round(img.height*scale));
-  const ctx=canvas.getContext("2d");ctx.fillStyle="#fff";ctx.fillRect(0,0,canvas.width,canvas.height);ctx.drawImage(img,0,0,canvas.width,canvas.height);URL.revokeObjectURL(url);
+  const ctx=canvas.getContext("2d");ctx.fillStyle="#fff";ctx.fillRect(0,0,canvas.width,canvas.height);ctx.drawImage(img,0,0,canvas.width,canvas.height);
   const blob=await new Promise(resolve=>canvas.toBlob(resolve,"image/jpeg",.88));
   return blob&&blob.size<file.size?blob:file;
- }catch(e){return file;}
+ }catch(e){return file;}finally{if(url)URL.revokeObjectURL(url);}
 }
 async function savePhotoBlob(file){
  const blob=await compressPhotoBlob(file);
@@ -1595,7 +1595,7 @@ function renderOpl(){
  const orders=oplData.orders,transfers=oplData.transfers;
  const openOrders=orders.filter(x=>!x.done).length,openTransfers=transfers.filter(x=>x.shipStatus!=="已寄出").length;
  $("oplHeading").textContent=oplStandalone?(oplTab==="orders"?"客訂追蹤":"調撥追蹤"):"OPL｜訂貨追蹤";
- $("oplSubheading").textContent=oplStandalone?(oplTab==="orders"?"客訂資料獨立管理":"調撥資料獨立管理"):"客訂與調撥集中管理；每週檢查同一份清單";
+ if($("oplSubheading"))$("oplSubheading").textContent=oplStandalone?(oplTab==="orders"?"客訂資料獨立管理":"調撥資料獨立管理"):"客訂與調撥集中管理；每週檢查同一份清單";
  $("oplSummary").innerHTML=oplStandalone
   ?(oplTab==="orders"?`<div class="opl-stat">客訂總筆數<b>${orders.length}</b></div><div class="opl-stat">客訂未完成<b>${openOrders}</b></div>`:`<div class="opl-stat">調撥總筆數<b>${transfers.length}</b></div><div class="opl-stat">調撥待寄出<b>${openTransfers}</b></div>`)
   :`<div class="opl-stat">客訂總筆數<b>${orders.length}</b></div><div class="opl-stat">客訂未完成<b>${openOrders}</b></div><div class="opl-stat">調撥總筆數<b>${transfers.length}</b></div><div class="opl-stat">調撥待寄出<b>${openTransfers}</b></div>`;
@@ -3361,7 +3361,7 @@ $("taskForm").addEventListener("submit",async e=>{
  }finally{window._taskSubmitting=false;if(submitBtn)submitBtn.disabled=false;}
 });
 $("cancelBtn").onclick=()=>{closeModal();if(window._returnToPlanList){window._returnToPlanList=false;openPlanManager();}};$("modalBack").addEventListener("click",e=>{if(e.target===$("modalBack"))$("cancelBtn").click()});
-$("addDayBtn").onclick=()=>openModal(selected);$("addPendingBtn").onclick=()=>openModal("");
+$("addDayBtn").onclick=()=>openModal(selected);
 $("prev").onclick=()=>{view=new Date(view.getFullYear(),view.getMonth()-1,1);render()};
 $("next").onclick=()=>{view=new Date(view.getFullYear(),view.getMonth()+1,1);render()};
 $("todayBtn").onclick=()=>{now=new Date();view=new Date(now.getFullYear(),now.getMonth(),1);selected=iso(now);render()};
@@ -3470,9 +3470,22 @@ function switchMobilePage(target){
 <div class="modalback" id="backupBack" style="z-index:90"><section class="modal" style="max-height:90vh;overflow:auto;width:min(620px,100%)"><h2>備份與還原</h2><p id="backupSpace"></p><p id="backupLast"></p><h3>資料備份</h3><button onclick="backupExport(true)">完整備份</button><h3>選擇備份／還原項目</h3><div id="backupGroups"></div><button onclick="backupExport(false)">選擇項目備份</button><hr><h3>資料還原</h3><input type="file" id="backupFile" accept=".json,application/json"><p id="backupInfo"></p><label>還原方式 <select id="backupMode"><option value="merge">合併（現有資料優先）</option><option value="replace">覆蓋所選項目</option></select></label><p>還原前會先下載目前完整備份，請確認下載成功。</p><button onclick="backupPrepare()">下載還原前備份</button><button id="backupApply" disabled onclick="backupRestore()">確認還原</button><hr><h3>備份與還原紀錄</h3><div id="backupHistory"></div><button onclick="document.getElementById('backupBack').classList.remove('show')">關閉</button></section></div><script>
 (()=>{
 const E=id=>document.getElementById(id), H='po_yat_backup_history_v1';
-const groups={ '共用部門':['departments_v1','department_colors_v1'],'共用分店':['stores_v1'],'工作分類':['work_categories_v1','work_category_routes_v1'],'連動排程':['link_rules_v1','link_migrated_v1','routine_rules_v1','schedule_exclusions_v1'],'月曆及待安排工作':['tasks_v1'],'MQC':['mqc_returns_v1'],'專案':['project_progress_v1'],'換檔':['changeover_v1','changeover_items_v1'],'訂貨':['opl_v1','first_order_v1','barcode_name_map_v1','first_product_master_v1','first_product_catalog_v1','first_campaigns_v1','gift_catalog_v1'],'承租':['rent_management_v1','rent_items_v2','rent_my_store_v1','rent_my_store_status_v1'],'工作照片':[],'承租照片':[],'換檔圖冊':[],'外觀設定':['appearance_v1'],'其他系統設定':[]};
-const dbs={'工作照片':'po_yat_photo_db_v1','承租照片':'po_yat_rent_photo_db_v1','換檔圖冊':'poya_changeover_book_v1'}; const dbSpecs={'po_yat_photo_db_v1':{store:'photos',key:'id'},'po_yat_rent_photo_db_v1':{store:'photos',key:'id'},'poya_changeover_book_v1':{store:'pages',key:'key'}}; const known=Object.values(groups).flat().map(k=>'po_yat_'+k); let incoming=null, safety=null, restoring=false;
-const keys=()=>Object.keys(localStorage).filter(k=>k.startsWith('po_yat_')&&k!==H); const groupKeys=g=>g==='其他系統設定'?keys().filter(k=>!known.includes(k)):groups[g].map(k=>'po_yat_'+k);
+const legacyKeys=new Set(['po_yat_shelf_'+'config_v1','po_yat_inspect'+'ions_v1']);
+const groups={ '共用部門':['departments_v1','department_colors_v1'],'共用分店':['stores_v1'],'工作分類':['work_categories_v1','work_category_routes_v1'],'連動排程':['link_rules_v1','link_migrated_v1','routine_rules_v1','schedule_exclusions_v1'],'月曆及待安排工作':['tasks_v1'],'工作便條':['work_notes_v1'],'MQC':['mqc_returns_v1'],'專案':['project_progress_v1'],'換檔':['changeover_v1','changeover_items_v1'],'訂貨':['opl_v1','first_order_v1','barcode_name_map_v1','first_product_master_v1','first_product_catalog_v1','first_campaigns_v1','gift_catalog_v1'],'承租':['rent_management_v1','rent_items_v2','rent_my_store_v1','rent_my_store_status_v1'],'工作照片':[],'承租照片':[],'換檔圖冊':[],'外觀設定':['appearance_v1'],'其他系統設定':[]};
+const dbs={'工作便條':'po_yat_work_note_photo_db_v1','工作照片':'po_yat_photo_db_v1','承租照片':'po_yat_rent_photo_db_v1','換檔圖冊':'poya_changeover_book_v1'}; const dbSpecs={'po_yat_work_note_photo_db_v1':{store:'photos',key:'id'},'po_yat_photo_db_v1':{store:'photos',key:'id'},'po_yat_rent_photo_db_v1':{store:'photos',key:'id'},'poya_changeover_book_v1':{store:'pages',key:'key'}}; const known=Object.values(groups).flat().map(k=>'po_yat_'+k); let incoming=null, safety=null, restoring=false;
+// 備份格式的鍵值規則固定，不依賴還原裝置是否已使用過某功能。
+const rawSettingKeys=new Set(['po_yat_rent_my_store_v1','po_yat_detail_rent_campaign_v1','po_yat_mqc_last_dept_v1','po_yat_link_migrated_v1','po_yat_detail_barcode_migrated_v1']);
+const jsonExtraKeys=new Set(['po_yat_detail_last_co_shelf_v1','po_yat_detail_last_opl_v1','po_yat_smooth_last_choice_v1','po_yat_first_deleted_v1']);
+const isAppKey=k=>/^po_yat_[a-zA-Z0-9_]+$/.test(k)&&k!==H;
+const keys=()=>Object.keys(localStorage).filter(isAppKey);
+const groupKeys=g=>g==='其他系統設定'?keys().filter(k=>!known.includes(k)):groups[g].map(k=>'po_yat_'+k);
+const usesJson=k=>!rawSettingKeys.has(k)&&(known.includes(k)||jsonExtraKeys.has(k)||legacyKeys.has(k));
+function incomingKeyAllowed(k,gs){
+ if(!isAppKey(k))return false;
+ if(legacyKeys.has(k))return gs.includes('其他系統設定')||gs.includes('MQC');
+ if(known.includes(k))return gs.some(g=>g!=='其他系統設定'&&groupKeys(g).includes(k))||(k==='po_yat_appearance_v1'&&gs.includes('其他系統設定'));
+ return gs.includes('其他系統設定');
+}
 const chosen=()=>Array.from(E('backupGroups').querySelectorAll('input:checked')).map(x=>x.value);
 function history(){try{return JSON.parse(localStorage.getItem(H)||'[]')}catch{return []}}
 function log(msg){try{localStorage.setItem(H,JSON.stringify([{time:new Date().toLocaleString(),msg},...history()].slice(0,30)))}catch{}}
@@ -3484,10 +3497,10 @@ function download(b){let u=URL.createObjectURL(new Blob([JSON.stringify(b)],{typ
 function refresh(){window.rentBackupRead().then(raw=>{E("backupSpace").textContent+="；IndexedDB 承租文字：約 "+(new Blob([raw]).size/1024).toFixed(1)+" KB"}).catch(e=>{E("backupSpace").textContent+="；承租資料庫讀取失敗"});E('backupSpace').textContent='localStorage 文字容量：約 '+(keys().reduce((n,k)=>n+2*(k.length+localStorage.getItem(k).length),0)/1024).toFixed(1)+' KB（不含 IndexedDB 承租及照片）';if(navigator.storage?.estimate)navigator.storage.estimate().then(x=>{E('backupSpace').textContent+='；瀏覽器估計使用 '+(x.usage/1048576).toFixed(1)+' MB／'+(x.quota/1048576).toFixed(1)+' MB'}).catch(()=>{});E('backupLast').textContent='最近操作：'+(history()[0]?.time||'尚無');E('backupHistory').replaceChildren(...history().map(x=>{let p=document.createElement('p');p.textContent=x.time+' '+x.msg;return p}))}
 window.backupOpen=()=>{incoming=safety=null;E('backupApply').disabled=true;E('backupFile').value='';E('backupInfo').textContent='';E('backupGroups').innerHTML=Object.keys(groups).map(g=>`<label style="display:block;padding:7px"><input type="checkbox" value="${g}" checked> ${g}</label>`).join('');refresh();E('backupBack').classList.add('show')};
 window.backupExport=async all=>{try{let gs=all?Object.keys(groups):chosen();if(!gs.length)throw Error('請選擇項目');download(await snapshot(gs));log('已發起備份下載');refresh()}catch(e){alert('備份失敗：'+e.message)}};
-E('backupFile').onchange=async()=>{incoming=safety=null;E('backupApply').disabled=true;try{let b=JSON.parse(await E('backupFile').files[0].text());if(b.format!=='po-yat-backup'||b.version!==1||!Array.isArray(b.groups)||!b.groups.every(g=>Object.hasOwn(groups,g))||!b.data||!b.images)throw Error('不相容的備份格式');const legacyKeys=new Set(['po_yat_shelf_'+'config_v1','po_yat_inspect'+'ions_v1']);const knownKeys=new Set([...Object.keys(groups).flatMap(g=>groupKeys(g)),'po_yat_appearance_v1',...legacyKeys]);for(let [k,v] of Object.entries(b.data)){if(!knownKeys.has(k)||k===H||!(v===null||typeof v==='string'))throw Error('備份含未知或不相容資料欄位：'+k);if(v!==null&&k!=='po_yat_rent_my_store_v1'){const parsed=JSON.parse(v);if(['po_yat_tasks_v1','po_yat_work_categories_v1','po_yat_changeover_v1'].includes(k)&&!Array.isArray(parsed))throw Error('備份資料格式錯誤：'+k);}}for(let [k,v] of Object.entries(b.images)){const spec=dbSpecs[k];if(!Object.values(dbs).includes(k)||!spec||!Array.isArray(v)||!v.every(r=>typeof r[spec.key]==='string'&&typeof r.blob==='string'&&/^data:image\//.test(r.blob)&&(!Object.hasOwn(r,'photoBlob')||r.photoBlob===null||(typeof r.photoBlob==='string'&&/^data:image\//.test(r.photoBlob)))))throw Error('照片格式錯誤')}incoming=b;E('backupInfo').textContent='備份日期：'+b.date+'；格式版本：'+b.version+'；資料區塊 '+b.groups.join('、')+'；照片 '+Object.values(b.images).reduce((n,a)=>n+a.length,0)+' 張。還原前請確認所選項目與合併／覆蓋方式。';E('backupGroups').querySelectorAll('input').forEach(x=>{x.checked=b.groups.includes(x.value);x.disabled=!x.checked})}catch(e){E('backupInfo').textContent='無法讀取：'+e.message}};
+E('backupFile').onchange=async()=>{incoming=safety=null;E('backupApply').disabled=true;try{let b=JSON.parse(await E('backupFile').files[0].text());if(b.format!=='po-yat-backup'||b.version!==1||!Array.isArray(b.groups)||!b.groups.every(g=>Object.hasOwn(groups,g))||!b.data||typeof b.data!=='object'||Array.isArray(b.data)||!b.images||typeof b.images!=='object'||Array.isArray(b.images))throw Error('不相容的備份格式');for(let [k,v] of Object.entries(b.data)){if(!incomingKeyAllowed(k,b.groups)||!(v===null||typeof v==='string'))throw Error('備份含未知或不相容資料欄位：'+k);if(v!==null&&usesJson(k)){const parsed=JSON.parse(v);if(['po_yat_tasks_v1','po_yat_work_categories_v1','po_yat_changeover_v1','po_yat_work_notes_v1'].includes(k)&&!Array.isArray(parsed))throw Error('備份資料格式錯誤：'+k);}}for(let [k,v] of Object.entries(b.images)){const spec=dbSpecs[k];if(!Object.values(dbs).includes(k)||!spec||!Array.isArray(v)||!v.every(r=>typeof r[spec.key]==='string'&&typeof r.blob==='string'&&/^data:image\//.test(r.blob)&&(!Object.hasOwn(r,'photoBlob')||r.photoBlob===null||(typeof r.photoBlob==='string'&&/^data:image\//.test(r.photoBlob)))))throw Error('照片格式錯誤')}incoming=b;E('backupInfo').textContent='備份日期：'+b.date+'；格式版本：'+b.version+'；資料區塊 '+b.groups.join('、')+'；照片 '+Object.values(b.images).reduce((n,a)=>n+a.length,0)+' 張。還原前請確認所選項目與合併／覆蓋方式。';E('backupGroups').querySelectorAll('input').forEach(x=>{x.checked=b.groups.includes(x.value);x.disabled=!x.checked})}catch(e){E('backupInfo').textContent='無法讀取：'+e.message}};
 window.backupPrepare=async()=>{if(!incoming)return alert('請先選擇備份檔');try{safety=await snapshot(Object.keys(groups));download(safety);E('backupApply').disabled=false}catch(e){alert('安全備份失敗：'+e.message)}};
 function merge(a,b){if(Array.isArray(a)&&Array.isArray(b)){let out=a.slice();for(let x of b){let same=out.some(y=>x&&y&&typeof x==='object'&&typeof y==='object'&&x.id!=null&&y.id!=null?x.id===y.id:JSON.stringify(x)===JSON.stringify(y));if(!same)out.push(x)}return out}if(a&&b&&typeof a==='object'&&typeof b==='object'&&!Array.isArray(a)&&!Array.isArray(b)){let o={...a};for(let k of Object.keys(b)){if(['__proto__','constructor','prototype'].includes(k))continue;o[k]=Object.hasOwn(a,k)?merge(a[k],b[k]):b[k]}return o}return a??b}
-window.backupRestore=async()=>{if(!incoming||!safety||restoring)return;let gs=chosen().filter(g=>incoming.groups.includes(g)),replace=E('backupMode').value==='replace';if(!gs.length||!confirm('確認安全備份已下載？將'+(replace?'覆蓋':'合併')+'所選資料，完成後重新載入。'))return;restoring=true;E('backupApply').disabled=true;try{for(let g of gs){let ks=g==='其他系統設定'?Object.keys(incoming.data).filter(k=>(!known.includes(k)&&!legacyKeys.has(k))||(k==='po_yat_appearance_v1'&&!incoming.groups.includes('外觀設定'))):groupKeys(g);for(let k of ks){if(!Object.hasOwn(incoming.data,k))continue;let v=incoming.data[k],a=k===RENT_KEY?await window.rentBackupRead():localStorage.getItem(k);if(k===RENT_KEY){if(replace||v!==null)await window.rentBackupWrite(replace||a===null?v:JSON.stringify(merge(JSON.parse(a),JSON.parse(v))));continue;}if(replace){if(v===null)localStorage.removeItem(k);else localStorage.setItem(k,v)}else if(v!==null){if(a===null)localStorage.setItem(k,v);else if(k!=='po_yat_rent_my_store_v1')localStorage.setItem(k,JSON.stringify(merge(JSON.parse(a),JSON.parse(v))))}}if(dbs[g]&&Object.hasOwn(incoming.images,dbs[g]))await writePhotos(dbs[g],incoming.images[dbs[g]],replace)}log('還原完成');alert('還原完成，即將重新載入');location.reload()}catch(e){try{for(let k of keys())localStorage.removeItem(k);for(let [k,v] of Object.entries(safety.data))if(k===RENT_KEY)await window.rentBackupWrite(v);else if(v!==null)localStorage.setItem(k,v);for(let [k,v] of Object.entries(safety.images))await writePhotos(k,v,true);log('還原失敗，已回復');alert('還原失敗，已回復：'+e.message)}catch(r){alert('還原及回復失敗，請使用已下載的安全備份：'+r.message)}location.reload()}};
+window.backupRestore=async()=>{if(!incoming||!safety||restoring)return;let gs=chosen().filter(g=>incoming.groups.includes(g)),replace=E('backupMode').value==='replace';if(!gs.length||!confirm('確認安全備份已下載？將'+(replace?'覆蓋':'合併')+'所選資料，完成後重新載入。'))return;restoring=true;E('backupApply').disabled=true;try{for(let g of gs){let ks=g==='其他系統設定'?Object.keys(incoming.data).filter(k=>(!known.includes(k)&&!legacyKeys.has(k))||(k==='po_yat_appearance_v1'&&!incoming.groups.includes('外觀設定'))):groupKeys(g);for(let k of ks){if(!Object.hasOwn(incoming.data,k))continue;let v=incoming.data[k],a=k===RENT_KEY?await window.rentBackupRead():localStorage.getItem(k);if(k===RENT_KEY){if(replace||v!==null)await window.rentBackupWrite(replace||a===null?v:JSON.stringify(merge(JSON.parse(a),JSON.parse(v))));continue;}if(replace){if(v===null)localStorage.removeItem(k);else localStorage.setItem(k,v)}else if(v!==null){if(a===null)localStorage.setItem(k,v);else if(usesJson(k))localStorage.setItem(k,JSON.stringify(merge(JSON.parse(a),JSON.parse(v))))}}if(dbs[g]&&Object.hasOwn(incoming.images,dbs[g]))await writePhotos(dbs[g],incoming.images[dbs[g]],replace)}log('還原完成');alert('還原完成，即將重新載入');location.reload()}catch(e){try{for(let k of keys())localStorage.removeItem(k);for(let [k,v] of Object.entries(safety.data))if(k===RENT_KEY)await window.rentBackupWrite(v);else if(v!==null)localStorage.setItem(k,v);for(let [k,v] of Object.entries(safety.images))await writePhotos(k,v,true);log('還原失敗，已回復');alert('還原失敗，已回復：'+e.message)}catch(r){alert('還原及回復失敗，請使用已下載的安全備份：'+r.message)}location.reload()}};
 })();
 </script><style>
 #appearanceDialog{width:min(580px,94vw);max-height:88dvh;overflow:auto;border:1px solid var(--line);border-radius:18px;background:var(--card);color:var(--ink);padding:18px}#appearanceDialog::backdrop{background:#0007}#appearanceDialog details{border:1px solid var(--line);border-radius:12px;margin:8px 0;padding:10px}#appearanceDialog summary{cursor:pointer;font-weight:700}#appearanceDialog .themegrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:10px}.themechoice{display:flex;flex-direction:column;gap:5px;align-items:center}.themechoice[aria-pressed=true]{outline:2px solid var(--accent)}.themepreview{width:100%;height:52px;border-radius:8px;display:grid;place-items:center;font-size:24px}.appearance-field{display:flex;flex-direction:column;gap:6px;margin:12px 0}.appearance-field select,.appearance-field input{padding:10px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink)}
@@ -3545,8 +3558,8 @@ body{padding-bottom:calc(var(--smooth-nav-h) + env(safe-area-inset-bottom))}
 .workmenu,.menu-scrim,.menu-toggle{display:none!important}
 .workspace{display:block}
 .top{margin-bottom:12px}.top .sub{max-width:none}
-#pendingPagePanel,#calendarPanel,#workCategoryPanel,#settingsPanel{display:none!important}
-#pendingPagePanel.smooth-active,#calendarPanel.smooth-active,#workCategoryPanel.smooth-active,#settingsPanel.smooth-active{display:block!important}
+#notesPagePanel,#calendarPanel,#workCategoryPanel,#settingsPanel{display:none!important}
+#notesPagePanel.smooth-active,#calendarPanel.smooth-active,#workCategoryPanel.smooth-active,#settingsPanel.smooth-active{display:block!important}
 #workCategoryPanel.smooth-active,#settingsPanel.smooth-active{background:transparent;border:0;box-shadow:none;padding:0}
 .lowergrid{display:block!important}
 #dayPanel{margin-top:14px}
@@ -3555,7 +3568,7 @@ body{padding-bottom:calc(var(--smooth-nav-h) + env(safe-area-inset-bottom))}
 .mobile-bottom-nav button .navicon{font-size:20px;line-height:1.1}
 .mobile-bottom-nav button.active{color:var(--accent);background:#f1efff;font-weight:750}
 .smooth-nav-badge{position:absolute;top:2px;right:calc(50% - 22px);min-width:18px;height:18px;padding:0 5px;border-radius:99px;background:var(--accent);color:#fff;font-size:10px;font-weight:800;display:grid;place-items:center}
-.smooth-fab{position:fixed;right:max(16px,calc(50% - 464px));bottom:calc(var(--smooth-nav-h) + 16px + env(safe-area-inset-bottom));z-index:9;border:0;border-radius:999px;background:var(--accent);color:#fff;font-weight:800;padding:14px 18px;box-shadow:0 10px 28px rgba(80,60,180,.32);min-height:52px}
+
 .smooth-page-head{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;margin:4px 2px 12px}
 .smooth-page-head h2{font-size:22px;margin:0}.smooth-page-head p{margin:4px 0 0;color:var(--muted);font-size:13px}
 .smooth-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:12px 0}
@@ -3578,7 +3591,7 @@ body{padding-bottom:calc(var(--smooth-nav-h) + env(safe-area-inset-bottom))}
 .smooth-cat-body{border-top:1px solid var(--line);padding:6px 10px 10px}
 .smooth-item{width:100%;display:flex;align-items:center;gap:8px;text-align:left;border:0;border-bottom:1px solid #eef0f4;background:#fff;padding:11px 4px;min-height:48px}
 .smooth-item:last-child{border-bottom:0}.smooth-item-name{flex:1;min-width:0;font-weight:650;overflow-wrap:anywhere}
-.smooth-detail{margin-top:14px}#smoothCategoryDetail:empty{display:none}#pendingPagePanel #pendingPanel{border:0;box-shadow:none;padding:0}#pendingPagePanel #pendingPanel>h2,#pendingPagePanel #pendingPanel>.sub,#addPendingBtn{display:none!important}.smooth-detail-head{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.smooth-detail{margin-top:14px}#smoothCategoryDetail:empty{display:none}#pendingPanel{border:0;box-shadow:none;padding:9px 0 0}#pendingPanel>h2,#pendingPanel>.sub{display:none!important}.smooth-detail-head{display:flex;align-items:center;justify-content:space-between;gap:10px}
 .smooth-detail-head h3{margin:0;font-size:17px}
 .smooth-pending-actions{display:flex;flex-wrap:wrap;gap:7px;margin:9px 0 2px 22px}
 .smooth-pending-actions button,.smooth-pending-actions input{min-height:40px}
@@ -3607,9 +3620,30 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
  .modalback>.modal{width:100%!important;max-height:92dvh;overflow:auto;border-radius:20px 20px 0 0;padding:18px 16px calc(16px + env(safe-area-inset-bottom))}
  .modalactions{position:sticky;bottom:0;background:#fff;padding:10px 0 2px}
  .modalactions button{min-height:48px;flex:1}
- .smooth-fab{right:14px;padding:13px 16px}
+
 }
 @media(min-width:851px){.mobile-bottom-nav{border:1px solid #e6e7ed;border-bottom:0;border-radius:18px 18px 0 0}}
+/* 工作便條與月曆待安排折疊區 */
+#calendarPendingFold{border:1px solid var(--line);border-radius:14px;background:var(--card);margin-top:14px;padding:12px}
+#calendarPendingFold>summary,#workNoteDoneFold>summary{cursor:pointer;font-weight:750;display:flex;align-items:center;gap:9px;min-height:38px;list-style:none}
+#calendarPendingFold>summary::before,#workNoteDoneFold>summary::before{content:'›';font-size:22px;color:var(--muted)}
+#calendarPendingFold[open]>summary::before,#workNoteDoneFold[open]>summary::before{transform:rotate(90deg)}
+.work-note-count{font-size:12px;padding:3px 9px;border-radius:99px;background:var(--bg);color:var(--ink)}
+#workNoteDoneFold{margin-top:19px;border-top:1px solid var(--line);padding-top:8px}
+.work-note-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:9px 0}
+.work-note-card{min-width:0;display:flex;flex-direction:column;gap:8px;background:var(--work-note-paper);color:#25252a;border:1px solid #00000012;border-radius:12px;padding:12px;box-shadow:0 3px 9px #00000009;overflow-wrap:anywhere}
+.work-note-card-head{display:flex;align-items:center;gap:8px}
+.work-note-card-head input{width:19px;height:19px;accent-color:var(--accent);margin:0;flex:none}
+.work-note-status,.work-note-date{font-size:12px;color:#55515a}
+.work-note-title{font-size:15px;white-space:pre-wrap}
+.work-note-text{font-size:14px;line-height:1.5;white-space:pre-wrap}
+.work-note-actions{display:flex;flex-wrap:wrap;gap:5px;margin-top:auto;padding-top:4px}
+.work-note-actions button{font-size:12px;min-height:38px;padding:6px 8px;background:#ffffffb0!important;color:#303037!important}
+.work-note-empty{grid-column:1/-1;margin:5px 0 12px;color:var(--muted);font-size:13px}
+.work-note-photos{display:flex;flex-wrap:wrap;gap:6px}.work-note-photos .photo-item{position:relative}.work-note-photos img{width:72px;height:72px;object-fit:cover;border-radius:9px;display:block}.work-note-photo-remove{position:absolute;top:2px;right:2px;width:26px;height:26px;min-height:26px;padding:0;border-radius:50%}.work-note-photo-btns{display:flex;gap:8px}.work-note-photo-btns .file-pick{flex:1}#notesPagePanel .smooth-page-head{flex-wrap:wrap;align-items:center;gap:7px}#notesPagePanel .smooth-page-head h2{flex:1 0 100%}#notesPagePanel .smooth-page-head .file-pick{flex:1;min-width:0;padding:9px}#notesPagePanel .smooth-page-head>button{flex:1;min-height:48px}#workNotePhotoStatus:empty{display:none}#workNoteEditor input:disabled+span{opacity:.6}
+
+@media(max-width:340px){.work-note-grid{grid-template-columns:1fr}}
+
 </style>
 <script>
 (function(){
@@ -3620,14 +3654,14 @@ const todayISO=()=>iso(new Date());
 const taskCovers=(t,date)=>Boolean(t.date)&&t.date<=date&&addDays(t.date,(t.duration||1)-1)>=date;
 const isUnfinished=t=>!t.done;
 let currentPage='workCategoryPanel';
-const SMOOTH_PAGES=['calendarPanel','workCategoryPanel','pendingPagePanel','settingsPanel'];
-const normalizePage=id=>SMOOTH_PAGES.includes(id)?id:'workCategoryPanel';
+const SMOOTH_PAGES=['calendarPanel','workCategoryPanel','notesPagePanel','settingsPanel'];
+const normalizePage=id=>id==='pendingPagePanel'?'calendarPanel':SMOOTH_PAGES.includes(id)?id:'workCategoryPanel';
 let categoryQuery='';
 let categoryDetail=null;
 let submitSnapshot=null;
 let submitAttempt=false;
 let toastTimer=null;
-let pageScroll={calendarPanel:0,workCategoryPanel:0,pendingPagePanel:0,settingsPanel:0};
+let pageScroll={calendarPanel:0,workCategoryPanel:0,notesPagePanel:0,settingsPanel:0};
 let lastHistoryState=null;
 let overlayReturnStack=[];
 let dialogReturnStack=[];
@@ -3653,7 +3687,7 @@ function restoreTasks(snapshot,message){
   render();toast(message||'已復原');
 }
 function taskListHTML(list,emptyText,emptyAction){
-  if(!list.length)return '<div class="smooth-empty">'+sEsc(emptyText)+(emptyAction?'<br><button type="button" class="primary" onclick="smoothQuickAdd()">＋ 新增工作</button>':'')+'</div>';
+  if(!list.length)return '<div class="smooth-empty">'+sEsc(emptyText)+'</div>';
   return list.map(taskHTML).join('');
 }
 function routeOf(category,item){
@@ -3716,8 +3750,7 @@ function refreshCategories(){
         .sort((a,b)=>String(a.date||'9999').localeCompare(String(b.date||'9999')));
       detail.innerHTML='<div class="smooth-detail-head"><h3>'+sEsc(categoryDetail.category)+'／'+sEsc(categoryDetail.item)+'</h3><button type="button" onclick="smoothCloseCategoryDetail()">關閉</button></div>'
         +'<p class="sub">共 '+list.length+' 筆；未完成 '+list.filter(isUnfinished).length+' 筆。</p>'
-        +taskListHTML(list,'目前還沒有這項工作的紀錄。',false)
-        +'<button type="button" class="primary" style="width:100%;margin-top:10px;min-height:48px" onclick="smoothAddCategoryItem()">＋ 新增這項工作</button>';
+        +taskListHTML(list,'目前還沒有這項工作的紀錄。',false);
       const card=[...host.querySelectorAll('.smooth-cat-card')].find(el=>el.dataset.category===categoryDetail.category);
       if(card){const body=card.querySelector('.smooth-cat-body')||card;body.appendChild(detail);}
     }
@@ -3735,7 +3768,7 @@ function refreshCategories(){
 function refreshPendingBadge(){
   const badge=byId('smoothPendingBadge');if(!badge)return;
   const pending=tasks.filter(t=>!t.planOnly&&!t.date&&isUnfinished(t));
-  badge.textContent=pending.length;badge.style.display=pending.length?'grid':'none';
+  badge.textContent=String(pending.length);
 }
 function refreshPending(){
   const host=byId('pending');if(!host)return;
@@ -3753,13 +3786,13 @@ function refreshPending(){
     card.appendChild(row);
   });
   const empty=host.querySelector('.empty');
-  if(empty)empty.innerHTML='目前沒有待安排工作。日期還不確定的工作可以先放這裡。<br><button type="button" class="primary" style="margin-top:10px" onclick="smoothQuickAdd(\'pending\')">＋ 新增待安排</button>';
+  if(empty)empty.textContent='目前沒有待安排工作。';
 }
 function refreshBackupCard(){
   const host=byId('smoothBackupStatus');if(!host)return;
   let last='尚無備份／還原紀錄';
   try{const history=JSON.parse(localStorage.getItem('po_yat_backup_history_v1')||'[]');if(history[0])last=history[0].time+'｜'+history[0].msg;}catch(e){}
-  host.innerHTML='<strong>備份狀態</strong>最近操作：'+sEsc(last)+'<br>「完整備份」包含工作、分類、排程、承租（含示意圖與商品明細圖）、換檔紀錄與陳列圖冊（含現場照）。'
+  host.innerHTML='<strong>備份狀態</strong>最近操作：'+sEsc(last)+'<br>「完整備份」包含工作、工作便條、分類、排程、承租（含示意圖與商品明細圖）、換檔紀錄與陳列圖冊（含現場照）。'
     +'<br><button type="button" class="primary" style="margin-top:10px;min-height:44px" onclick="backupOpen()">開啟備份與還原</button>';
 }
 function captureScrollFocus(){
@@ -3870,7 +3903,7 @@ window.smoothSchedulePending=function(id,date){
   else{tasks=before;render();}
 };
 window.smoothQuickAdd=function(mode){
-  if(!mode&&currentPage==='pendingPagePanel')mode='pending';
+  if(!mode&&currentPage==='notesPagePanel'){openWorkNote();return;}
   const date=mode==='pending'?'':(currentPage==='calendarPanel'?selected:todayISO());
   openModal(date);
   let choice=categoryDetail||(currentPage==='workCategoryPanel'&&expandedCategory?{category:expandedCategory,item:((categories.find(c=>c.name===expandedCategory)||{items:[]}).items||[]).find(item=>!isSpecial(expandedCategory,item))}:null);if(choice&&isSpecial(choice.category,choice.item))choice=null;
@@ -3940,16 +3973,213 @@ function setupModal(){
   });
   observer.observe(byId('modalBack'),{attributes:true,attributeFilter:['class']});
 }
+// 工作便條：獨立於 tasks，避免進入檔期或待安排排程。
+const WORK_NOTE_KEY='po_yat_work_notes_v1';
+const workNoteColors={yellow:['奶油黃','#fff3c6'],pink:['柔粉','#f9dfe8'],green:['嫩綠','#e3efd9'],blue:['淡藍','#e0ebf8'],white:['白色','#f7f7f8']};
+let workNotes=[],workNoteEditing=null,workNoteReadable=true;
+let workNotePhotoIds=[],workNotePhotoOriginal=[],workNoteDraftFiles=[],workNoteBusy=false;
+const WORK_NOTE_PHOTO_DB='po_yat_work_note_photo_db_v1';
+const workNotePhotoList=n=>Array.isArray(n?.photoIds)?n.photoIds.filter(x=>typeof x==='string'):[];
+let workNotePhotoDbPromise=null;
+function notePhotoDb(){
+  if(!workNotePhotoDbPromise)workNotePhotoDbPromise=new Promise((resolve,reject)=>{
+    if(!window.indexedDB){reject(Error('此瀏覽器不支援照片儲存'));return;}
+    const req=indexedDB.open(WORK_NOTE_PHOTO_DB,1);
+    req.onupgradeneeded=()=>{if(!req.result.objectStoreNames.contains('photos'))req.result.createObjectStore('photos',{keyPath:'id'});};
+    req.onsuccess=()=>{const db=req.result;db.onversionchange=()=>{db.close();workNotePhotoDbPromise=null;};resolve(db);};
+    req.onerror=()=>reject(req.error||Error('無法開啟便條照片資料庫'));
+  }).catch(e=>{workNotePhotoDbPromise=null;throw e;});
+  return workNotePhotoDbPromise;
+}
+async function saveNotePhoto(file){
+  const blob=await compressPhotoBlob(file);if(!blob||!blob.size)throw Error('無法讀取照片');
+  const db=await notePhotoDb(),id=makeId();
+  await new Promise((resolve,reject)=>{
+    const tx=db.transaction('photos','readwrite');
+    tx.objectStore('photos').put({id,blob,name:file.name||'photo',type:blob.type||file.type||'image/jpeg',originalSize:file.size||0});
+    tx.oncomplete=resolve;tx.onabort=tx.onerror=()=>reject(tx.error||Error('照片寫入失敗'));
+  });
+  return id;
+}
+async function getNotePhoto(id){
+  const db=await notePhotoDb();return new Promise((resolve,reject)=>{
+    const req=db.transaction('photos','readonly').objectStore('photos').get(id);
+    req.onsuccess=()=>resolve(req.result||null);req.onerror=()=>reject(req.error);
+  });
+}
+async function deleteNotePhoto(id){
+  const db=await notePhotoDb();return new Promise((resolve,reject)=>{
+    const tx=db.transaction('photos','readwrite');tx.objectStore('photos').delete(id);
+    tx.oncomplete=resolve;tx.onabort=tx.onerror=()=>reject(tx.error||Error('照片刪除失敗'));
+  });
+}
+async function cleanupUnusedNotePhotos(ids){
+  for(const id of new Set(ids)){if(!workNotes.some(n=>workNotePhotoList(n).includes(id)))try{await deleteNotePhoto(id);}catch(e){console.warn('便條照片暫未清理',e);}}
+}
+async function addWorkNotePhotoFiles(files){
+  const ids=[];
+  try{for(const f of files)ids.push(await saveNotePhoto(f));return ids;}
+  catch(e){await cleanupUnusedNotePhotos(ids);throw e;}
+}
+function noteImageFiles(files){return Array.from(files||[]).filter(f=>String(f.type||'').startsWith('image/'));}
+const notePhotoRenders=new WeakMap();
+function releaseNotePhotoBox(box){
+  if(!box)return;const old=notePhotoRenders.get(box);
+  if(old){for(const url of old.urls)URL.revokeObjectURL(url);notePhotoRenders.delete(box);}
+}
+function releaseNotePhotoBoxes(root){
+  root.querySelectorAll('.work-note-photos').forEach(releaseNotePhotoBox);
+}
+async function renderWorkNotePhotos(box,ids,editable,drafts=[]){
+  releaseNotePhotoBox(box);const state={urls:[]};notePhotoRenders.set(box,state);box.replaceChildren();
+  const active=()=>notePhotoRenders.get(box)===state;
+  function tile(blob,remove){
+    if(!active())return;
+    const wrap=workNoteNode('span',undefined,'photo-item');
+    if(blob){const url=URL.createObjectURL(blob);state.urls.push(url);const img=workNoteNode('img');img.src=url;img.alt='便條照片';img.addEventListener('click',()=>showPhotoFull(url));wrap.append(img);}
+    else wrap.append(workNoteNode('span','照片無法讀取','sub'));
+    if(remove){const del=workNoteButton('×',()=>{if(!workNoteBusy)remove();},'work-note-photo-remove');del.setAttribute('aria-label','移除照片');wrap.append(del);}
+    box.append(wrap);
+  }
+  for(const id of [...ids]){
+    let rec=null;try{rec=await getNotePhoto(id);}catch(e){}
+    if(!active()||!box.isConnected)return;
+    tile(rec?.blob,editable?()=>{workNotePhotoIds=workNotePhotoIds.filter(x=>x!==id);renderNoteEditorPhotos();}:null);
+  }
+  for(const draft of drafts){if(!active())return;tile(draft.file,()=>{workNoteDraftFiles=workNoteDraftFiles.filter(x=>x!==draft);renderNoteEditorPhotos();});}
+}
+function renderNoteEditorPhotos(){renderWorkNotePhotos(byId('workNotePhotoPreview'),workNotePhotoIds,true,[...workNoteDraftFiles]);}
+function setNoteBusy(b){
+  workNoteBusy=b;const ids=['workNoteAdd','workNoteQuickCamera','workNoteQuickAlbum','workNoteCamera','workNoteAlbum','workNoteCancel','workNoteTitle','workNoteText','workNoteColor'];
+  ids.forEach(id=>{const el=byId(id);if(el)el.disabled=b;});
+  const submit=byId('workNoteForm')?.querySelector('button[type="submit"]');if(submit)submit.disabled=b;
+  const status=byId('workNotePhotoStatus');if(status)status.textContent=b?'照片處理中，請稍候…':'';
+  const count=byId('workNoteActiveCount');if(count)count.textContent=b?'照片處理中，請稍候…':workNoteReadable?'未完成 '+workNotes.filter(n=>!n.done).length+' 筆':'無法讀取便條，請先備份原始資料。';
+}
+
+function loadWorkNotes(){
+  try{
+    const items=JSON.parse(localStorage.getItem(WORK_NOTE_KEY)||'[]');
+    if(!Array.isArray(items)||items.some(n=>!n||typeof n.id!=='string'))throw Error('便條資料格式異常');
+    workNotes=items;return true;
+  }catch(e){workNoteReadable=false;return false;}
+}
+function saveWorkNotes(next){
+  if(!workNoteReadable){alert('便條資料讀取異常，請先備份原始資料，暫停寫入。');return false;}
+  try{localStorage.setItem(WORK_NOTE_KEY,JSON.stringify(next));}
+  catch(e){alert('便條儲存失敗，原有資料未覆蓋：'+e.message);return false;}
+  workNotes=next;try{renderWorkNotes();}catch(e){console.error('便條顯示失敗',e);}return true;
+}
+function workNoteOrder(items,done){
+  return items.filter(n=>Boolean(n.done)===done).sort((a,b)=>done?String(b.completedAt||'').localeCompare(String(a.completedAt||'')):(Number(Boolean(b.pinned))-Number(Boolean(a.pinned))||String(b.createdAt||'').localeCompare(String(a.createdAt||''))));
+}
+function workNoteNode(tag,txt,cls){
+  const el=document.createElement(tag);if(txt!==undefined)el.textContent=txt;if(cls)el.className=cls;return el;
+}
+function workNoteButton(label,fn,cls){
+  const b=workNoteNode('button',label,cls);b.type='button';b.addEventListener('click',fn);return b;
+}
+function changeWorkNote(id,patch){
+  if(workNoteBusy||!workNotes.some(n=>n.id===id))return false;
+  return saveWorkNotes(workNotes.map(n=>n.id===id?{...n,...patch,updatedAt:new Date().toISOString()}:n));
+}
+function setWorkNoteDone(id,done){
+  return changeWorkNote(id,{done,completedAt:done?todayISO():'',pinned:false});
+}
+function renderWorkNotes(){
+  const active=byId('workNoteActive'),done=byId('workNoteDone');if(!active||!done)return;
+  releaseNotePhotoBoxes(active);releaseNotePhotoBoxes(done);active.replaceChildren();done.replaceChildren();
+  const left=workNoteOrder(workNotes,false),right=workNoteOrder(workNotes,true);
+  byId('workNoteActiveCount').textContent=workNoteReadable?'未完成 '+left.length+' 筆':'無法讀取便條，請先備份原始資料。';
+  byId('workNoteDoneCount').textContent=String(right.length);
+  function card(n){
+    const el=workNoteNode('article',undefined,'work-note-card');el.style.setProperty('--work-note-paper',(workNoteColors[n.color]||workNoteColors.yellow)[1]);
+    const head=workNoteNode('div',undefined,'work-note-card-head');
+    const check=workNoteNode('input');check.type='checkbox';check.checked=!!n.done;check.setAttribute('aria-label',n.done?'恢復未完成':'標記完成');check.addEventListener('change',()=>{if(!setWorkNoteDone(n.id,check.checked))check.checked=!!n.done;});
+    head.append(check,workNoteNode('span',n.done?'已完成':n.pinned?'已置頂':'未完成','work-note-status'));el.append(head);
+    if(n.title)el.append(workNoteNode('strong',n.title,'work-note-title'));
+    if(n.text)el.append(workNoteNode('div',n.text,'work-note-text'));
+    if(n.done&&n.completedAt)el.append(workNoteNode('small','完成：'+n.completedAt,'work-note-date'));
+    const photoIds=workNotePhotoList(n);if(photoIds.length){const box=workNoteNode('div',undefined,'work-note-photos');el.append(box);renderWorkNotePhotos(box,photoIds,false);}
+    const actions=workNoteNode('div',undefined,'work-note-actions');
+    if(!n.done)actions.append(workNoteButton(n.pinned?'取消置頂':'置頂',()=>changeWorkNote(n.id,{pinned:!n.pinned})));
+    else actions.append(workNoteButton('恢復',()=>setWorkNoteDone(n.id,false)));
+    actions.append(workNoteButton('編輯',()=>openWorkNote(n.id)),workNoteButton('刪除',async()=>{if(workNoteBusy||!confirm('確定刪除這張便條？'))return;if(saveWorkNotes(workNotes.filter(x=>x.id!==n.id)))await cleanupUnusedNotePhotos(workNotePhotoList(n));}));
+    el.append(actions);return el;
+  }
+  if(!left.length)active.append(workNoteNode('p','目前沒有未完成便條。','work-note-empty'));
+  else left.forEach(n=>active.append(card(n)));
+  if(!right.length)done.append(workNoteNode('p','目前沒有已完成便條。','work-note-empty'));
+  else right.forEach(n=>done.append(card(n)));
+}
+function openWorkNote(id=null){
+  if(workNoteBusy)return;
+  if(!workNoteReadable){alert('便條資料讀取異常，請先備份原始資料。');return;}
+  const n=id===null?null:workNotes.find(x=>x.id===id);if(id!==null&&!n)return;
+  workNoteEditing=n?.id||null;
+  byId('workNoteFormTitle').textContent=n?'編輯便條':'新增便條';
+  byId('workNoteTitle').value=n?.title||'';byId('workNoteText').value=n?.text||'';
+  byId('workNoteColor').value=Object.hasOwn(workNoteColors,n?.color)?n.color:'yellow';
+  workNotePhotoIds=workNotePhotoList(n);workNotePhotoOriginal=[...workNotePhotoIds];workNoteDraftFiles=[];
+  byId('workNoteEditor').classList.add('show');renderNoteEditorPhotos();
+}
+function setupWorkNotes(){
+  const modal=document.createElement('div');modal.id='workNoteEditor';modal.className='modalback';
+  modal.innerHTML='<form class="modal" id="workNoteForm"><h2 id="workNoteFormTitle">新增便條</h2><div class="field"><label for="workNoteTitle">標題（選填）</label><input id="workNoteTitle" maxlength="100" placeholder="例如：打電話給廠商"></div><div class="field"><label for="workNoteText">內容</label><textarea id="workNoteText" rows="5" placeholder="記下要處理的事情"></textarea></div><div class="field"><label>照片</label><div class="work-note-photos" id="workNotePhotoPreview"></div><div class="work-note-photo-btns"><label class="file-pick">拍照<input type="file" accept="image/*" capture="environment" id="workNoteCamera"></label><label class="file-pick">相簿<input type="file" accept="image/*" multiple id="workNoteAlbum"></label></div></div><div class="field"><label for="workNoteColor">便條顏色</label><select id="workNoteColor"></select></div><div id="workNotePhotoStatus" class="sub" role="status" aria-live="polite"></div><div class="modalactions"><button type="button" id="workNoteCancel">取消</button><button type="submit" class="primary">儲存便條</button></div></form>';
+  document.body.append(modal);
+  for(const [key,[label]] of Object.entries(workNoteColors)){const opt=new Option(label,key);byId('workNoteColor').append(opt);}
+  const resetDraft=()=>{workNoteEditing=null;workNotePhotoIds=[];workNotePhotoOriginal=[];workNoteDraftFiles=[];releaseNotePhotoBox(byId('workNotePhotoPreview'));byId('workNotePhotoPreview').replaceChildren();};
+  const close=()=>{if(workNoteBusy)return;modal.classList.remove('show');resetDraft();};
+  byId('workNoteAdd').onclick=()=>openWorkNote();byId('workNoteCancel').onclick=close;
+  const pickPhotos=e=>{const input=e.target;if(!workNoteBusy&&modal.classList.contains('show')){workNoteDraftFiles.push(...noteImageFiles(input.files).map(file=>({file})));renderNoteEditorPhotos();}input.value='';};
+  byId('workNoteCamera').addEventListener('change',pickPhotos);byId('workNoteAlbum').addEventListener('change',pickPhotos);
+  const quickPhoto=async e=>{
+    const input=e.target,files=noteImageFiles(input.files);input.value='';
+    if(workNoteBusy||!workNoteReadable||!files.length)return;
+    setNoteBusy(true);let ids=[];
+    try{ids=await addWorkNotePhotoFiles(files);const stamp=new Date().toISOString();if(!saveWorkNotes([...workNotes,{id:makeId(),title:'',text:'',color:'yellow',photoIds:ids,done:false,pinned:false,completedAt:'',createdAt:stamp,updatedAt:stamp}]))await cleanupUnusedNotePhotos(ids);}
+    catch(err){await cleanupUnusedNotePhotos(ids);alert('照片儲存失敗：'+err.message);}
+    finally{setNoteBusy(false);}
+  };
+  byId('workNoteQuickCamera').addEventListener('change',quickPhoto);byId('workNoteQuickAlbum').addEventListener('change',quickPhoto);
+  modal.addEventListener('click',e=>{if(e.target===modal)close();});
+  new MutationObserver(()=>{if(!workNoteBusy&&!modal.classList.contains('show'))resetDraft();}).observe(modal,{attributes:true,attributeFilter:['class']});
+  byId('workNoteForm').onsubmit=async e=>{
+    e.preventDefault();if(workNoteBusy)return;
+    const title=byId('workNoteTitle').value.trim(),text=byId('workNoteText').value.trim(),color=byId('workNoteColor').value,kept=[...workNotePhotoIds],original=[...workNotePhotoOriginal],files=workNoteDraftFiles.map(d=>d.file),editingId=workNoteEditing;
+    if(!title&&!text&&!kept.length&&!files.length){alert('請輸入內容或加照片。');return;}
+    setNoteBusy(true);let added=[];
+    try{
+      added=await addWorkNotePhotoFiles(files);
+      if(!modal.classList.contains('show')){await cleanupUnusedNotePhotos(added);return;}
+      const photoIds=[...kept,...added],stamp=new Date().toISOString();
+      if(editingId&&!workNotes.some(n=>n.id===editingId)){await cleanupUnusedNotePhotos(added);alert('這張便條已不存在。');return;}
+      const next=editingId?workNotes.map(n=>n.id===editingId?{...n,title,text,color,photoIds,updatedAt:stamp}:n):[...workNotes,{id:makeId(),title,text,color,photoIds,done:false,pinned:false,completedAt:'',createdAt:stamp,updatedAt:stamp}];
+      if(saveWorkNotes(next)){modal.classList.remove('show');resetDraft();await cleanupUnusedNotePhotos(original.filter(pid=>!photoIds.includes(pid)));}
+      else await cleanupUnusedNotePhotos(added);
+    }catch(err){await cleanupUnusedNotePhotos(added);alert('照片儲存失敗，原有便條未變更：'+err.message);}
+    finally{setNoteBusy(false);if(!modal.classList.contains('show'))resetDraft();}
+  };
+
+  loadWorkNotes();renderWorkNotes();
+}
+
 function setupPanels(){
   const workspace=document.querySelector('.workspace');
   const calendar=byId('calendarPanel');
-  const pendingPage=document.createElement('section');pendingPage.id='pendingPagePanel';pendingPage.className='panel';
-  pendingPage.innerHTML='<div class="smooth-page-head"><div><h2>待安排</h2><p></p></div><button type="button" class="primary" onclick="smoothQuickAdd(\'pending\')">＋ 新增</button></div>';
-  calendar.after(pendingPage);
-  const pending=byId('pendingPanel');if(pending)pendingPage.appendChild(pending);
+  const pending=byId('pendingPanel');
+  if(pending){
+    const fold=document.createElement('details');fold.id='calendarPendingFold';
+    fold.innerHTML='<summary><span>待安排工作</span><span id="smoothPendingBadge" class="work-note-count">0</span></summary>';
+    pending.before(fold);fold.appendChild(pending);
+  }
+  const notesPage=document.createElement('section');notesPage.id='notesPagePanel';notesPage.className='panel';
+  notesPage.innerHTML='<div class="smooth-page-head"><h2>工作便條</h2><label class="file-pick">拍照<input type="file" accept="image/*" capture="environment" id="workNoteQuickCamera"></label><label class="file-pick">相簿<input type="file" accept="image/*" multiple id="workNoteQuickAlbum"></label><button type="button" class="primary" id="workNoteAdd">＋ 新增</button></div><p id="workNoteActiveCount" class="sub"></p><div id="workNoteActive" class="work-note-grid"></div><details id="workNoteDoneFold"><summary>已完成 <span id="workNoteDoneCount" class="work-note-count">0</span></summary><div id="workNoteDone" class="work-note-grid"></div></details>';
+  calendar.after(notesPage);
+  setupWorkNotes();
   const categoryPanel=byId('workCategoryPanel');
   const categoryHead=categoryPanel.querySelector('.menuhead');
-  if(categoryHead)categoryHead.outerHTML='<div class="smooth-page-head"><div><h2>工作分類</h2><p></p></div><button type="button" class="primary" onclick="smoothQuickAdd()">＋ 新增</button></div>';
+  if(categoryHead)categoryHead.outerHTML='<div class="smooth-page-head"><h2>工作分類</h2></div>';
   const search=document.createElement('div');search.className='smooth-search';
   search.innerHTML='<input id="smoothCategorySearch" type="search" placeholder="搜尋分類、工作項目或備註" aria-label="搜尋分類、工作項目或備註"><div id="smoothSearchResults" class="smooth-search-results"></div>';
   byId('categoryPageContent').before(search);
@@ -3974,11 +4204,9 @@ function setupPanels(){
   nav.innerHTML=''
     +'<button type="button" data-nav="workCategoryPanel" onclick="smoothShowPage(\'workCategoryPanel\')"><span class="navicon">☷</span><span>工作分類</span></button>'
     +'<button type="button" data-nav="calendarPanel" onclick="smoothShowPage(\'calendarPanel\')"><span class="navicon">▦</span><span>月曆</span></button>'
-    +'<button type="button" data-nav="pendingPagePanel" onclick="smoothShowPage(\'pendingPagePanel\')"><span class="navicon">◷</span><span>待安排</span><span class="smooth-nav-badge" id="smoothPendingBadge" style="display:none"></span></button>'
+    +'<button type="button" data-nav="notesPagePanel" onclick="smoothShowPage(\'notesPagePanel\')"><span class="navicon">▤</span><span>工作便條</span></button>'
     +'<button type="button" data-nav="settingsPanel" onclick="smoothShowPage(\'settingsPanel\')"><span class="navicon">•••</span><span>更多</span></button>';
   oldNav.replaceWith(nav);
-  const fab=document.createElement('button');fab.type='button';fab.className='smooth-fab';fab.textContent='＋ 新增工作';fab.onclick=()=>window.smoothQuickAdd();
-  document.body.appendChild(fab);
 }
 function wrapCore(){
   const originalRender=render;
