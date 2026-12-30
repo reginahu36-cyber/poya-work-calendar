@@ -329,12 +329,6 @@ button.primary{background:var(--accent);border-color:var(--accent);color:white}b
  <button type="button" data-nav="workCategoryPanel" onclick="switchMobilePage('workCategoryPanel')"><span class="navicon">☷</span><span>工作分類</span></button>
  <button type="button" data-nav="settingsPanel" onclick="switchMobilePage('settingsPanel')"><span class="navicon">⚙</span><span>設定</span></button>
 </nav>
-<div class="modalback" id="imageViewer" style="z-index:30;background:rgba(0,0,0,.88)">
-  <section style="width:min(96vw,1000px);max-height:94vh;display:flex;flex-direction:column;gap:10px">
-    <div style="display:flex;justify-content:flex-end"><button type="button" id="closeImageViewer">關閉</button></div>
-    <img id="largePlanImage" src="" alt="放大平面圖" style="width:100%;max-height:84vh;object-fit:contain;border-radius:10px">
-  </section>
-</div>
 <div class="modalback" id="planBack">
   <section class="modal">
     <h2>平面圖管理</h2>
@@ -428,7 +422,7 @@ button.primary{background:var(--accent);border-color:var(--accent);color:white}b
   </div>
  </section>
 </div>
-<div class="photo-viewer" id="photoViewer"><button type="button" id="closePhotoViewer">✕ 關閉</button><img id="photoViewerImg" alt="照片附件"></div>
+
 <div class="modalback" id="oplBack">
  <section class="modal" style="width:min(820px,100%);max-height:94vh;overflow:auto">
   <div style="display:flex;justify-content:space-between;align-items:center;gap:10px">
@@ -505,10 +499,7 @@ button.primary{background:var(--accent);border-color:var(--accent);color:white}b
 .photo-thumb{width:88px;height:88px;object-fit:cover;border:1px solid var(--line);border-radius:9px;cursor:pointer;background:#f4f4f4}
 .photo-item{position:relative;display:inline-flex}
 .photo-remove{position:absolute;right:-5px;top:-5px;border-radius:50%;padding:1px 6px;background:#a33;color:white;border:0}
-.photo-viewer{display:none;position:fixed;inset:0;z-index:10000;background:rgba(0,0,0,.94);align-items:center;justify-content:center;padding:54px 10px 12px}
-.photo-viewer.show{display:flex}
-.photo-viewer img{max-width:100%;max-height:100%;object-fit:contain}
-.photo-viewer button{position:absolute;right:12px;top:12px;background:#fff;color:#222;border:0;border-radius:8px;padding:9px 14px}
+
 .first-tabs{display:flex;gap:8px;margin:14px 0;border-bottom:1px solid var(--line)}
 .first-tabs button{border:0;background:transparent;padding:10px 14px;border-radius:9px 9px 0 0}
 .first-tabs button.active{background:var(--soft,#f4f5f7);font-weight:750}
@@ -1563,25 +1554,6 @@ async function addSelectedPhotos(inputId,containerId){
  if(failed)alert(`${failed} 張照片儲存失敗，其餘已加入預覽；請確認儲存空間後重選失敗照片。`);
  else if(files.length)window.detailToast?.(`已加入 ${files.length} 張照片（共 ${pendingPhotoIds.length} 張，儲存後生效）`);
 }
-let photoReturnModal=null;
-function showPhotoFull(url){
- photoReturnModal=["firstOrderBack","oplBack"].find(id=>$(id)&&$(id).classList.contains("show"))||null;
- $("photoViewerImg").src=url;
- $("photoViewer").classList.add("show");
-}
-function closePhotoFull(e){
- if(e){e.preventDefault();e.stopPropagation();}
- $("photoViewer").classList.remove("show");
- $("photoViewerImg").src="";
- 
- if(photoReturnModal&&$(photoReturnModal))$(photoReturnModal).classList.add("show");
- photoReturnModal=null;
-}
-$("closePhotoViewer").type="button";
-$("closePhotoViewer").onclick=closePhotoFull;
-$("photoViewer").onclick=e=>{if(e.target===$("photoViewer"))closePhotoFull(e);};
-
-
 let oplData=(()=>{try{return JSON.parse(localStorage.getItem("po_yat_opl_v1")||'{"orders":[],"transfers":[]}')}catch(e){return {orders:[],transfers:[]}}})();
 if(!Array.isArray(oplData.orders))oplData.orders=[];
 if(!Array.isArray(oplData.transfers))oplData.transfers=[];
@@ -1841,7 +1813,7 @@ $("firstOrderAddBtn").onclick=()=>showFirstOrderForm();
 $("firstPhotos").addEventListener("change",()=>addSelectedPhotos("firstPhotos","firstPhotoPreview"));
 $("firstCancelBtn").onclick=async()=>{await cancelPendingPhotos();$("firstOrderEditBack").classList.remove("show");firstEditing=null};
 $("firstOrderEditBack").addEventListener("click",async e=>{if(e.target.id==="firstOrderEditBack"){await cancelPendingPhotos();$("firstOrderEditBack").classList.remove("show");firstEditing=null;}});
-document.addEventListener("keydown",async e=>{if(e.key==="Escape"&&$("photoViewer").classList.contains("show")){closePhotoFull(e);return;}if(e.key==="Escape"&&$("firstOrderEditBack").classList.contains("show")){await cancelPendingPhotos();$("firstOrderEditBack").classList.remove("show");firstEditing=null;}});
+document.addEventListener("keydown",async e=>{if(window.poyaImageNavigation?.consumeEscape(e))return;if(e.key==="Escape"&&$("firstOrderEditBack").classList.contains("show")){await cancelPendingPhotos();$("firstOrderEditBack").classList.remove("show");firstEditing=null;}});
 $("closeFirstOrderBtn").onclick=()=>$("firstOrderBack").classList.remove("show");
 $("firstOrderBack").addEventListener("click",e=>{if(e.target===$("firstOrderBack"))$("firstOrderBack").classList.remove("show")});
 $("firstOrderForm").addEventListener("submit",async e=>{
@@ -1948,7 +1920,7 @@ $("barcodeOverlay").addEventListener("click",e=>{
  if(tab){barcodeOverlayKind=tab.dataset.barcodeKind;renderBarcodeOverlay();return;}
  closeBarcodeOverlay();
 });
-document.addEventListener("keydown",e=>{if(e.key==="Escape"&&$("barcodeOverlay").style.display==="block")closeBarcodeOverlay();});
+document.addEventListener("keydown",e=>{if(window.poyaImageNavigation?.consumeEscape(e))return;if(e.key==="Escape"&&$("barcodeOverlay").style.display==="block")closeBarcodeOverlay();});
 
 
 let pendingFaceImport=null;
@@ -2749,7 +2721,7 @@ function renderRentRecords(ctx=null){
  const more=box.querySelector('#rentShowMore');if(more)more.onclick=()=>{rentListLimit+=30;renderRentRecords();};
  box.querySelectorAll('[data-rent-select]').forEach(el=>el.onchange=()=>{el.checked?rentSelected.add(el.dataset.rentSelect):rentSelected.delete(el.dataset.rentSelect);const bc=$("rentBatchCount");if(bc)bc.textContent=`已選 ${rentSelected.size} 筆`;});
  box.querySelectorAll('[data-rent-detail]').forEach(b=>b.onclick=()=>rentOpenDetail(b.dataset.rentDetail));
- box.querySelectorAll('[data-inline-photos]').forEach(input=>input.addEventListener('change',()=>{const prev=box.querySelector(`[data-inline-photo-preview="${input.dataset.inlinePhotos}"]`);if(prev)prev.innerHTML=[...input.files].filter(f=>f.type.startsWith('image/')).map(f=>`<div class="imgtile"><img src="${URL.createObjectURL(f)}" alt="${esc(f.name)}"><span class="co-small">${esc(f.name)}</span></div>`).join('');}));
+ box.querySelectorAll('[data-inline-photos]').forEach(input=>input.addEventListener('change',()=>{const prev=box.querySelector(`[data-inline-photo-preview="${input.dataset.inlinePhotos}"]`);if(prev)prev.innerHTML=[...input.files].filter(f=>f.type.startsWith('image/')).map(f=>`<div class="imgtile"><img src="${URL.createObjectURL(f)}" alt="${esc(f.name)}" onclick="showPhotoFull(this.src,this.alt)"><span class="co-small">${esc(f.name)}</span></div>`).join('');}));
  box.querySelectorAll('[data-inline-cancel]').forEach(btn=>btn.onclick=()=>{const panel=$("rentInlineEdit-"+btn.dataset.inlineCancel);panel.hidden=true;const toggle=box.querySelector(`[data-inline-toggle="${btn.dataset.inlineCancel}"]`);if(toggle)toggle.textContent='明細';});
  box.querySelectorAll('[data-inline-save]').forEach(btn=>btn.onclick=async()=>{
   const id=btn.dataset.inlineSave,expiry=box.querySelector(`[data-inline-expiry="${id}"]`).value,status=box.querySelector(`[data-inline-record-status="${id}"]`).value,files=[...(box.querySelector(`[data-inline-photos="${id}"]`)?.files||[])],vendor=box.querySelector(`[data-inline-vendor="${id}"]`).value.trim(),item=box.querySelector(`[data-inline-item="${id}"]`).value.trim();
@@ -3076,7 +3048,7 @@ $("rentOpenManual").onclick=rentOpenManual;
 let rentManualPhotoFiles=[];
 $("rentPhotos").addEventListener("change",()=>{
  const box=$("rentPhotoPreview");rentManualPhotoFiles=[...rentManualPhotoFiles,...[...$("rentPhotos").files].filter(f=>f.type.startsWith("image/"))];$("rentPhotos").value="";
- const paint=()=>{box.innerHTML=rentManualPhotoFiles.map((f,i)=>`<div class="imgtile"><img src="${URL.createObjectURL(f)}" alt="${esc(f.name)}"><span class="co-small">${esc(f.name)}</span><button type="button" data-rent-manual-photo-remove="${i}">移除</button></div>`).join("");box.querySelectorAll("[data-rent-manual-photo-remove]").forEach(b=>b.onclick=()=>{rentManualPhotoFiles.splice(+b.dataset.rentManualPhotoRemove,1);paint();});};paint();
+ const paint=()=>{box.innerHTML=rentManualPhotoFiles.map((f,i)=>`<div class="imgtile"><img src="${URL.createObjectURL(f)}" alt="${esc(f.name)}" onclick="showPhotoFull(this.src,this.alt)"><span class="co-small">${esc(f.name)}</span><button type="button" data-rent-manual-photo-remove="${i}">移除</button></div>`).join("");box.querySelectorAll("[data-rent-manual-photo-remove]").forEach(b=>b.onclick=()=>{rentManualPhotoFiles.splice(+b.dataset.rentManualPhotoRemove,1);paint();});};paint();
 });
 
 $("rentCopyNextCampaign").onclick=()=>{
@@ -3164,9 +3136,6 @@ function openPlanManager(){
  $("planRecords").innerHTML=plans.length?plans.map(t=>`<div class="planrecord"><div class="planrecordhead"><span>${t.planOnly?"平面圖紀錄":t.date?pretty(t.date):"未設定日期"}</span><span><button type="button" onclick="editPlan('${t.id}')">編輯</button> <button type="button" onclick="deletePlanRecord('${t.id}')">刪除</button></span></div><div class="taskmeta">完成日期：${t.planCompleteDate?pretty(t.planCompleteDate):"尚未設定"}　｜　商品下架日期：${t.productDelistDate?pretty(t.productDelistDate):"尚未設定"}</div>${t.note?`<div class="sub">${esc(t.note)}</div>`:""}<div class="planrecordimgs">${(t.images||[]).map(src=>`<img src="${esc(src)}" alt="平面圖" onclick="viewPlanImage(this.src)">`).join("")||'<span class="sub">尚未新增圖片</span>'}</div></div>`).join(""):'<div class="empty">目前還沒有平面圖。按「新增平面圖」開始上傳。</div>';
  $("planBack").classList.add("show");
 }
-window.viewPlanImage=src=>{$("largePlanImage").src=src;$("imageViewer").classList.add("show")};
-$("closeImageViewer").onclick=()=>{$("imageViewer").classList.remove("show");$("largePlanImage").src=""};
-$("imageViewer").addEventListener("click",e=>{if(e.target===$("imageViewer")){$("imageViewer").classList.remove("show");$("largePlanImage").src=""}});
 window.editPlan=id=>{const t=tasks.find(x=>x.id===id);window._returnToPlanList=true;$("planBack").classList.remove("show");openModal(null,t)};
 window.deletePlanRecord=id=>{const t=tasks.find(x=>x.id===id);if(!t)return;if(!confirm(`確定刪除這筆平面圖？共 ${(t.images||[]).length} 張圖片。`))return;const before=JSON.stringify(tasks);tasks=tasks.filter(x=>x.id!==id);if(!save()){tasks=JSON.parse(before);render();return}openPlanManager();window.detailToast?.("平面圖已刪除",()=>{tasks=JSON.parse(before);save();openPlanManager()});};
 $("closePlanBtn").onclick=()=>$("planBack").classList.remove("show");
@@ -3207,7 +3176,7 @@ window.openExtensionExpiryCheck=(taskDate)=>{
  $("coDetailBody").innerHTML=rows.length?rows.join(""):'<div class="empty">目前沒有已設定到期檔期、且選擇跟隨延檔檢查的陳列紀錄。</div>';
  $("coDetailBack").classList.add("show");
 };
-function taskHTML(t){return `<div class="task ${t.done?"done":""}"><div class="taskhead"><input type="checkbox" ${t.done?"checked":""} onchange="toggleTask('${t.id}')"><span class="taskname">${esc(t.name)}</span><span class="tag" style="background:${cat(t.category).color}20;color:${cat(t.category).color}">${esc(t.category)}</span></div>${t.department||t.shelfItem?`<div class="taskmeta">${esc(t.department||"未填部門")}｜${esc(t.shelfItem||"未填品項")}</div>`:""}${t.note?`<div class="taskmeta">${esc(t.note)}</div>`:""}${t.images&&t.images.length?`<div class="imagepreview">${t.images.map(src=>`<div class="imgtile"><img src="${esc(src)}" alt="平面圖"></div>`).join("")}</div>`:""}<div class="taskbuttons">${t.name==="延檔"?`<button onclick="openExtensionExpiryCheck('${t.date||""}')">檢查陳列到期</button>`:""}${t.date?"":`<button onclick="schedule('${t.id}')">安排日期</button>`}<button onclick="editTask('${t.id}')">編輯</button><button onclick="removeTask('${t.id}')">刪除</button></div></div>`}
+function taskHTML(t){return `<div class="task ${t.done?"done":""}"><div class="taskhead"><input type="checkbox" ${t.done?"checked":""} onchange="toggleTask('${t.id}')"><span class="taskname">${esc(t.name)}</span><span class="tag" style="background:${cat(t.category).color}20;color:${cat(t.category).color}">${esc(t.category)}</span></div>${t.department||t.shelfItem?`<div class="taskmeta">${esc(t.department||"未填部門")}｜${esc(t.shelfItem||"未填品項")}</div>`:""}${t.note?`<div class="taskmeta">${esc(t.note)}</div>`:""}${t.images&&t.images.length?`<div class="imagepreview">${t.images.map(src=>`<div class="imgtile"><img src="${esc(src)}" alt="平面圖" onclick="viewPlanImage(this.src)"></div>`).join("")}</div>`:""}<div class="taskbuttons">${t.name==="延檔"?`<button onclick="openExtensionExpiryCheck('${t.date||""}')">檢查陳列到期</button>`:""}${t.date?"":`<button onclick="schedule('${t.id}')">安排日期</button>`}<button onclick="editTask('${t.id}')">編輯</button><button onclick="removeTask('${t.id}')">刪除</button></div></div>`}
 function esc(s){return String(s||"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
 function taskChoiceSaveable(category,item){
  // 預設優先選一般項目；模組項目在表單內也能存一般工作，但不當預設。平面圖可直接存。
@@ -3378,6 +3347,7 @@ $("suggestions").innerHTML=categories.flatMap(c=>c.items).map(x=>`<option value=
  let poBackSync=false;
  const getOpenOverlays=()=>Array.from(document.querySelectorAll(".modalback.show"));
  const syncBackEntry=()=>{
+  if(window.poyaImageNavigation?.isActive())return;
   const open=getOpenOverlays().length>0;
   if(open&&!poBackOpen){
    try{history.pushState({poBackGuard:true},"",location.href);poBackOpen=true;}catch(e){}
@@ -3389,7 +3359,8 @@ $("suggestions").innerHTML=categories.flatMap(c=>c.items).map(x=>`<option value=
    }
   }
  };
- window.addEventListener("popstate",()=>{
+ window.addEventListener("popstate",event=>{
+  if(window.poyaImageNavigation?.consumePopstate(event))return;
   if(poBackSync){poBackSync=false;return;}
   const overlays=getOpenOverlays();
   if(overlays.length){
@@ -3426,7 +3397,7 @@ function openWorkMenu(){document.body.classList.add("menu-open");const b=documen
 function closeWorkMenu(){document.body.classList.remove("menu-open");const b=document.getElementById("menuToggle");if(b)b.setAttribute("aria-expanded","false")}
 (function(){
  const b=document.getElementById("menuToggle");if(b)b.addEventListener("click",()=>document.body.classList.contains("menu-open")?closeWorkMenu():openWorkMenu());
- document.addEventListener("keydown",e=>{if(e.key==="Escape")closeWorkMenu()});
+ document.addEventListener("keydown",e=>{if(window.poyaImageNavigation?.consumeEscape(e))return;if(e.key==="Escape")closeWorkMenu()});
  const menu=document.getElementById("categoryMenu");if(menu)menu.addEventListener("click",e=>{if(e.target.closest(".subitem button")||e.target.closest(".menuadd"))closeWorkMenu()});
  const nav=document.getElementById("mobileBottomNav");
  if(nav)nav.addEventListener("click",e=>{
@@ -3508,8 +3479,8 @@ html[data-look] body{background-color:var(--bg)}html[data-look] :is(.day,.modal,
 </style><dialog id="appearanceDialog"><div style="display:flex;justify-content:space-between;align-items:center"><h2>外觀與顯示</h2><button onclick="document.getElementById('appearanceDialog').close()">關閉</button></div><p id="appearanceCurrent"></p><div id="appearanceThemes"></div><select id="appearanceDecor" hidden><option>簡約</option></select><label class="appearance-field">字體大小<select id="appearanceFont"><option>小</option><option>標準</option><option>大</option></select></label><label class="appearance-field">介面密度<select id="appearanceDensity"><option>緊湊</option><option>標準</option><option>寬鬆</option></select></label><label class="appearance-field">首頁標題<input id="appearanceTitle" maxlength="60"></label><button onclick="resetAppearance()">恢復預設外觀</button></dialog>
 <script>
 (()=>{const K='po_yat_appearance_v1',E=x=>document.getElementById(x),root=document.documentElement;const themes=[['原始風格','#f5f6f8','#6957d8',''],['經典紫','#f5f3fa','#7959b5',''],['寶雅粉','#fff1f5','#c44580',''],['簡約白','#f5f5f5','#555555',''],['質感藍','#edf4fc','#376da5',''],['清新綠','#edf5ef','#39765b',''],['奶茶色','#f4ede4','#876447',''],['莫蘭迪','#efedf1','#776382',''],['深色模式','#202229','#a699df','☾']];const original=document.querySelector('.brandhead h1').textContent;const defaults={theme:0,decor:'簡約',font:'標準',density:'標準',title:original};let a={...defaults};try{a={...a,...JSON.parse(localStorage.getItem(K)||'{}')}}catch{};if(!Number.isInteger(a.theme)||a.theme<0||a.theme>=themes.length)a.theme=0;a.decor='簡約';function apply(){if(!Number.isInteger(a.theme)||a.theme<0||a.theme>=themes.length)a.theme=0;a.decor='簡約';let t=themes[a.theme]||themes[0],dark=a.theme===8;for(let k of ['bg','accent','card','ink','muted','line','ornament','pattern'])root.style.removeProperty('--'+k);delete root.dataset.look;if(a.theme){root.dataset.look='1';let vals={bg:t[1],accent:t[2],card:dark?'#30333d':'#fff',ink:dark?'#f1f1f4':'#202532',muted:dark?'#c2c4d0':'#687183',line:dark?'#505360':'#d9dce4',ornament:JSON.stringify(t[3]),pattern:`radial-gradient(circle at 15% 15%,${t[2]}22 0 2px,transparent 3px),repeating-linear-gradient(${a.theme%2?45:135}deg,transparent 0 28px,${t[2]}0b 28px 30px)`};for(let [k,v] of Object.entries(vals))root.style.setProperty('--'+k,v)}root.dataset.decor=a.decor;root.dataset.font=a.font;root.dataset.density=a.density;document.querySelector('.brandhead h1').textContent=a.title||original;E('appearanceCurrent').textContent='目前風格：'+t[0];E('appearanceThemes').querySelectorAll('button').forEach((b,i)=>b.setAttribute('aria-pressed',String(i===a.theme)));}function save(){apply();try{localStorage.setItem(K,JSON.stringify(a))}catch{alert('儲存空間不足，外觀未能永久儲存')}}let offset=0;for(let [name,count] of [['簡約系列',9]]){let d=document.createElement('details');d.innerHTML='<summary>'+name+'（'+count+'）</summary><div class="themegrid"></div>';for(let i=offset;i<offset+count;i++){let t=themes[i],b=document.createElement('button');b.className='themechoice';b.innerHTML='<span class="themepreview" style="background:'+t[1]+';color:'+t[2]+';border:2px solid '+t[2]+'">'+(t[3]||'▦')+'</span><span>'+t[0]+'</span>';b.onclick=()=>{a.theme=i;save()};d.lastElementChild.append(b)}offset+=count;E('appearanceThemes').append(d)}function sync(){for(let [id,k] of [['Decor','decor'],['Font','font'],['Density','density'],['Title','title']])E('appearance'+id).value=a[k]}for(let [id,k] of [['Decor','decor'],['Font','font'],['Density','density'],['Title','title']])E('appearance'+id).addEventListener('change',e=>{a[k]=e.target.value;save()});window.openAppearance=()=>{sync();E('appearanceThemes').querySelectorAll('details').forEach((d,i)=>d.open=i===0);E('appearanceDialog').showModal()};window.resetAppearance=()=>{if(confirm('恢復預設外觀？工作資料不受影響。')){a={...defaults};sync();save()}};sync();apply();})();
-</script><style>#mqcReturnDialog,#mqcZoom{width:min(720px,94vw);max-height:90dvh;overflow:auto;border:1px solid var(--line);border-radius:16px;background:var(--card);color:var(--ink);padding:16px}#mqcReturnDialog::backdrop,#mqcZoom::backdrop{background:#0008}#mqcReturnDialog [hidden]{display:none!important}#mqcReturnDialog h3{font-size:15px;margin:18px 0 8px}.mqc-card{border:1px solid var(--line);border-left:4px solid #579977;border-radius:12px;padding:12px;margin:9px 0;display:grid;gap:7px}.mqc-card[data-group="逾期未下架"]{border-left-color:#bd5555}.mqc-card[data-group="本月下架"]{border-left-color:#d29a36}.mqc-card[data-group="已完成"]{border-left-color:#999}.mqc-warning{color:#b42318}.mqc-photos,.mqc-actions{display:flex;flex-wrap:wrap;gap:8px}.mqc-thumb{position:relative;display:inline-block}.mqc-thumb img{width:100px;height:100px;object-fit:contain;background:#eee;border-radius:8px;cursor:zoom-in}.mqc-thumb button{position:absolute;right:0;top:0;padding:2px 8px}.mqc-file{display:block;border:1px dashed var(--line);padding:10px;border-radius:9px;margin:8px 0}.mqc-file input{display:block;width:100%;margin-top:6px}#mqcReturnForm details{margin:12px 0}#mqcReturnForm summary{cursor:pointer}#mqcZoom img{width:100%;max-height:75dvh;object-fit:contain}</style>
-<style>#mqcKindField[hidden]{display:none!important}</style><dialog id="mqcReturnDialog"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><h2 style="margin:0">MQC退貨｜效期追蹤</h2><button id="mqcClose">關閉</button></div><div id="mqcListTools"><p class="sub" id="mqcReturnSummary"></p><div class="mqc-actions"><input type="search" id="mqcSearch" placeholder="搜尋品名／店內碼／國際條碼" style="flex:1;min-width:180px"><button type="button" id="mqcCalcOpen">效期計算器</button><button class="primary" id="mqcAdd">＋ 新增商品</button><select id="mqcReturnFilter"><option>全部</option><option>逾期未下架</option><option>本月下架</option><option>下月下架</option><option>未來下架</option><option>已完成</option></select><select id="mqcReturnDeptFilter"></select></div><p class="sub">歷史紀錄選「已完成」。</p></div><div id="mqcReturnList"></div><form id="mqcReturnForm" hidden><div class="field"><label>品名</label><input id="mqcName" placeholder="可輸入品名關鍵字搜尋既有商品"></div><div class="field"><label>店內碼</label><input id="mqcCode"></div><div class="field"><label>國際條碼</label><input id="mqcBarcode"></div><div class="field"><label>部門（選填）</label><select id="mqcDept"></select></div><div class="field" id="mqcKindField" hidden><label>原始保存期限</label><select id="mqcKind"><option value="">請選擇</option><option value="long">食品＞180天</option><option value="short">食品≤180天</option></select></div><div id="mqcKindHint" class="sub"></div><div class="field"><label>有效期限（選填，填了自動推下架月份）</label><input type="date" id="mqcExpiry"></div><div id="mqcExpiryPreview" aria-live="polite"></div><div class="field"><label>備註（選填）</label><textarea id="mqcNote"></textarea></div><h3>商品／效期照片（選填）</h3><label class="mqc-file">拍照<input type="file" id="mqcCamera" accept="image/*" capture="environment"></label><label class="mqc-file">從相簿選擇<input type="file" id="mqcGallery" accept="image/*" multiple></label><div id="mqcDraftPhotos" class="mqc-photos"></div><details id="mqcAdvanced"><summary>進階（預定下架月份）</summary><div class="field"><label>預定下架月份（自動推算，可手改）</label><input type="month" id="mqcMonth"></div></details><div class="modalactions"><button type="button" id="mqcCancel">取消</button><button class="primary" id="mqcSave" type="submit">儲存追蹤</button></div></form></dialog><dialog id="mqcZoom"><button onclick="this.parentElement.close()">關閉照片</button><img id="mqcZoomImg" alt="商品照片"></dialog>
+</script><style>#mqcReturnDialog{width:min(720px,94vw);max-height:90dvh;overflow:auto;border:1px solid var(--line);border-radius:16px;background:var(--card);color:var(--ink);padding:16px}#mqcReturnDialog::backdrop{background:#0008}#mqcReturnDialog [hidden]{display:none!important}#mqcReturnDialog h3{font-size:15px;margin:18px 0 8px}.mqc-card{border:1px solid var(--line);border-left:4px solid #579977;border-radius:12px;padding:12px;margin:9px 0;display:grid;gap:7px}.mqc-card[data-group="逾期未下架"]{border-left-color:#bd5555}.mqc-card[data-group="本月下架"]{border-left-color:#d29a36}.mqc-card[data-group="已完成"]{border-left-color:#999}.mqc-warning{color:#b42318}.mqc-photos,.mqc-actions{display:flex;flex-wrap:wrap;gap:8px}.mqc-thumb{position:relative;display:inline-block}.mqc-thumb img{width:100px;height:100px;object-fit:contain;background:#eee;border-radius:8px;cursor:zoom-in}.mqc-thumb button{position:absolute;right:0;top:0;padding:2px 8px}.mqc-file{display:block;border:1px dashed var(--line);padding:10px;border-radius:9px;margin:8px 0}.mqc-file input{display:block;width:100%;margin-top:6px}#mqcReturnForm details{margin:12px 0}#mqcReturnForm summary{cursor:pointer}</style>
+<style>#mqcKindField[hidden]{display:none!important}</style><dialog id="mqcReturnDialog"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><h2 style="margin:0">MQC退貨｜效期追蹤</h2><button id="mqcClose">關閉</button></div><div id="mqcListTools"><p class="sub" id="mqcReturnSummary"></p><div class="mqc-actions"><input type="search" id="mqcSearch" placeholder="搜尋品名／店內碼／國際條碼" style="flex:1;min-width:180px"><button type="button" id="mqcCalcOpen">效期計算器</button><button class="primary" id="mqcAdd">＋ 新增商品</button><select id="mqcReturnFilter"><option>全部</option><option>逾期未下架</option><option>本月下架</option><option>下月下架</option><option>未來下架</option><option>已完成</option></select><select id="mqcReturnDeptFilter"></select></div><p class="sub">歷史紀錄選「已完成」。</p></div><div id="mqcReturnList"></div><form id="mqcReturnForm" hidden><div class="field"><label>品名</label><input id="mqcName" placeholder="可輸入品名關鍵字搜尋既有商品"></div><div class="field"><label>店內碼</label><input id="mqcCode"></div><div class="field"><label>國際條碼</label><input id="mqcBarcode"></div><div class="field"><label>部門（選填）</label><select id="mqcDept"></select></div><div class="field" id="mqcKindField" hidden><label>原始保存期限</label><select id="mqcKind"><option value="">請選擇</option><option value="long">食品＞180天</option><option value="short">食品≤180天</option></select></div><div id="mqcKindHint" class="sub"></div><div class="field"><label>有效期限（選填，填了自動推下架月份）</label><input type="date" id="mqcExpiry"></div><div id="mqcExpiryPreview" aria-live="polite"></div><div class="field"><label>備註（選填）</label><textarea id="mqcNote"></textarea></div><h3>商品／效期照片（選填）</h3><label class="mqc-file">拍照<input type="file" id="mqcCamera" accept="image/*" capture="environment"></label><label class="mqc-file">從相簿選擇<input type="file" id="mqcGallery" accept="image/*" multiple></label><div id="mqcDraftPhotos" class="mqc-photos"></div><details id="mqcAdvanced"><summary>進階（預定下架月份）</summary><div class="field"><label>預定下架月份（自動推算，可手改）</label><input type="month" id="mqcMonth"></div></details><div class="modalactions"><button type="button" id="mqcCancel">取消</button><button class="primary" id="mqcSave" type="submit">儲存追蹤</button></div></form></dialog>
 <script>(()=>{
 const K='po_yat_mqc_returns_v1', E=id=>document.getElementById(id), D=E('mqcReturnDialog'), F=E('mqcReturnForm');let rows=[], editing=null, kept=[], files=[], urls=[], busy=false, monthManual=false, listScroll=0;
 const month=(offset=0)=>{let d=new Date();d.setDate(1);d.setMonth(d.getMonth()+offset);return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}`};
@@ -3532,7 +3503,7 @@ function save(next){localStorage.setItem(K,JSON.stringify(next));rows=next;}
 function clearUrls(){urls.forEach(URL.revokeObjectURL);urls=[];}
 function node(tag,txt,cls){let n=document.createElement(tag);if(txt)n.textContent=txt;if(cls)n.className=cls;return n;}
 function btn(txt,fn){let b=node('button',txt);b.type='button';b.onclick=fn;return b;}
-function zoom(url){E('mqcZoomImg').src=url;E('mqcZoom').showModal();}
+function zoom(url){window.showPhotoFull(url);}
 async function thumb(box,source,remove){let wrap=node('span','','mqc-thumb');let img=node('img');img.alt='商品或效期照片';wrap.append(img);if(remove)wrap.append(btn('×',remove));box.append(wrap);try{let blob=typeof source==='string'?(await getPhotoBlob(source))?.blob:source;if(!blob)throw Error();if(!wrap.isConnected)return;let u=URL.createObjectURL(blob);urls.push(u);img.src=u;img.onclick=()=>zoom(u);}catch{wrap.replaceChildren(node('span','照片無法讀取'));if(remove)wrap.append(btn('移除',remove));}}
 function render(){clearUrls();let root=E('mqcReturnList');root.replaceChildren();let filter=E('mqcReturnFilter').value;let dept=E('mqcReturnDeptFilter').value;let q=(E('mqcSearch')?.value||'').trim().toLowerCase();let visible=rows.filter(r=>!r.deletedAt&&(!q||[r.name,r.code,r.barcode].some(v=>String(v||'').toLowerCase().includes(q))));let shown=0;for(let g of (filter==='全部'?['效期需下架','逾期未下架','本月下架','下月下架','未來下架','已完成']:['逾期未下架','本月下架','下月下架','未來下架','已完成'])){let urgent=r=>r.status==='販售中'&&assess(r)?.level===3;let all=visible.filter(r=>g==='效期需下架'?urgent(r):group(r)===g&&!(filter==='全部'&&urgent(r)));let subset=all.filter(r=>!dept||r.dept===dept).sort(compareMqcUrgency);if(filter!=='全部'&&filter!==g)continue;if(filter==='全部'&&g==='已完成')continue;if(!subset.length)continue;shown+=subset.length;let h=node('h3',g+'（'+subset.length+'）');root.append(h);for(let r of subset){let c=node('article','','mqc-card');c.dataset.group=g;c.append(node('strong',r.name||'照片追蹤商品'),node('div',[r.dept,r.code,r.barcode].filter(Boolean).join(' ｜ '),'sub'));let p=node('div','','mqc-photos');c.append(p);r.photos.forEach(id=>thumb(p,id));c.append(node('div','預定下架：'+r.month),node('div','有效期限：'+(r.expiry||'未填'),'sub'));if(r.status==='販售中')showAssessment(c,r);if(r.note)c.append(node('p',r.note));c.append(node('div',r.status+(r.completed?' ｜ '+r.completed:''),'sub'));let bar=node('div','','mqc-actions');bar.append(btn('編輯',()=>edit(r)),...((r.code||r.barcode)?[btn('條碼',()=>window.showBarcodeOverlay?.({name:r.name,itemCode:r.code,barcode:r.barcode}))]:[]),...(r.status==='販售中'?['已售完','已下架'].map(s=>btn(s,()=>change(r,s))):[btn('恢復追蹤',()=>change(r,'販售中'))]),btn('刪除',()=>remove(r)));c.append(bar);root.append(c);}}if(!shown)root.append(node('p',q?'沒有符合搜尋的商品':'目前沒有商品','sub'));E('mqcReturnSummary').textContent=`追蹤中 ${rows.filter(r=>!r.deletedAt&&r.status==='販售中').length} 筆 ｜ 本月及逾期 ${rows.filter(r=>!r.deletedAt&&['本月下架','逾期未下架'].includes(group(r))).length} 筆`;}
 function departments(el,first,extra=[]){el.replaceChildren(new Option(first,''),...[...new Set([...DEPARTMENTS,...extra].filter(Boolean))].map(d=>new Option(d,d)));}
@@ -4278,7 +4249,7 @@ function wrapCore(){
 }
 function setupNavigationHistory(){
   const openOverlays=()=>[...document.querySelectorAll('.modalback.show')];
-  const openDialogs=()=>[...document.querySelectorAll('dialog[open]')];
+  const openDialogs=()=>[...document.querySelectorAll('dialog[open]:not(#fullImageViewer)')];
   let knownOverlays=new Set(openOverlays().map(el=>el.id));
   let knownDialogs=new Set(openDialogs());
   const returnContext=id=>({id,page:currentPage,navCounter:explicitNavCounter,scrollY:window.scrollY||0,expandedCategory:expandedCategory||'',categoryQuery:categoryQuery||'',categoryDetail:categoryDetail?{...categoryDetail}:null,selected:selected,view:iso(view)});
@@ -4332,6 +4303,7 @@ function setupNavigationHistory(){
     if(btn.textContent.includes('例行排程')||btn.textContent.includes('連動排程'))smoothNestedOpen=true;
   });
   window.addEventListener('popstate',event=>{
+    if(window.poyaImageNavigation?.consumePopstate(event))return;
     const prev=lastHistoryState,state=event.state;lastHistoryState=state;
     if(smoothNestedOpen&&state&&state.smoothPage){
       smoothNestedOpen=false;byId('routineBack').classList.remove('show');byId('linkBack').classList.remove('show');scheduleOpen();return;
@@ -4465,7 +4437,7 @@ document.addEventListener('change',e=>{
  if(e.target.id!=='coNewShelfPhotos')return;
  const box=$('coNewShelfPhotoPreview');if(!box)return;
  const files=[...e.target.files].filter(f=>f.type.startsWith('image/'));
- box.innerHTML=files.map(f=>`<div class="imgtile"><img src="${URL.createObjectURL(f)}" alt="${f.name}"><span class="co-small">${f.name}</span></div>`).join('')+(files.length?'<button type="button" id="coNewShelfPhotoClear">清除已選照片</button>':'');
+ box.innerHTML=files.map(f=>`<div class="imgtile"><img src="${URL.createObjectURL(f)}" alt="${esc(f.name)}" onclick="showPhotoFull(this.src,this.alt)"><span class="co-small">${f.name}</span></div>`).join('')+(files.length?'<button type="button" id="coNewShelfPhotoClear">清除已選照片</button>':'');
  const clear=$('coNewShelfPhotoClear');if(clear)clear.onclick=()=>{e.target.value='';box.innerHTML='';};
 });
 function nextPeriod(p){const y=+p.slice(0,4),m=+p.slice(4);return String(y+(m===12))+String(m===12?1:m+1).padStart(2,'0');}
@@ -4743,9 +4715,9 @@ function openDetail(key){
  const notes="";
  const compare=r.photoBlob?`<div class="cob-compare"><figure><figcaption class="co-small">公司示範</figcaption><img src="${blobUrl(r.blob)}" alt="公司示範"></figure><figure><figcaption class="co-small">我的現場</figcaption><img src="${blobUrl(r.photoBlob)}" alt="我的現場"></figure></div>`
   :`<img src="${blobUrl(r.blob)}" alt="公司示範" style="width:100%;border-radius:8px">`;
- $("coBookDetailBody").innerHTML=`${notes}<div class="co-small" style="margin:6px 0">點圖可切換放大寬度，捲動看細節。</div><div id="coBookDetailImgs" style="overflow:auto">${compare}</div>
+ $("coBookDetailBody").innerHTML=`${notes}<div class="co-small" style="margin:6px 0">點圖全螢幕查看，放大後可拖曳。</div><div id="coBookDetailImgs" style="overflow:auto">${compare}</div>
  ${r.kind==="seat"?`<div class="cob-actions"><button type="button" class="primary" id="coBookDetailDone">${r.done?"取消完成":"✓ 完成這一座"}</button><label class="file-pick">${r.photoBlob?"重拍留底":"拍照留底"}<input type="file" accept="image/*" capture="environment" id="coBookDetailCamera"></label><label class="file-pick">相簿選<input type="file" accept="image/*" id="coBookDetailAlbum"></label>${r.photoBlob?'<button type="button" id="coBookDetailRemovePhoto">移除現場照</button>':""}</div>`:""}`;
- $("coBookDetailImgs").querySelectorAll("img").forEach(img=>img.onclick=()=>{img.style.width=img.style.width==="220%"?"100%":"220%";img.style.maxWidth="none";});
+ $("coBookDetailImgs").querySelectorAll("img").forEach(img=>img.onclick=()=>window.showPhotoFull(img.src,img.alt));
  const done=$("coBookDetailDone");if(done)done.onclick=async()=>{r.done=!r.done;await idbPut(r);render();openDetail(key);};
  const cam=$("coBookDetailCamera");if(cam){cam.addEventListener("click",()=>{photoTargetKey=key;});cam.onchange=()=>{photoTargetKey=key;onPhotoChosen(cam);};}
  const alb=$("coBookDetailAlbum");if(alb){alb.addEventListener("click",()=>{photoTargetKey=key;});alb.onchange=()=>{photoTargetKey=key;onPhotoChosen(alb);};}
@@ -5096,8 +5068,8 @@ window.rentRenderDetailPhotos=async(container,ids)=>{
    const url=URL.createObjectURL(item.blob);
    const wrap=document.createElement("div");wrap.style.cssText="overflow:auto;border:1px solid var(--line);border-radius:8px;margin-bottom:8px;background:#fff";
    const img=document.createElement("img");img.src=url;img.alt="商品明細";img.style.cssText="width:100%;display:block;cursor:zoom-in";
-   img.title="點圖放大／縮小，捲動看明細";
-   img.onclick=()=>{const big=img.style.width==="220%";img.style.width=big?"100%":"220%";img.style.maxWidth=big?"":"none";img.style.cursor=big?"zoom-in":"zoom-out";};
+   img.title="點圖全螢幕查看明細";
+   img.onclick=()=>window.showPhotoFull(img.src,img.alt);
    wrap.appendChild(img);container.appendChild(wrap);
   }catch(e){}
  }
@@ -5111,4 +5083,146 @@ window.__rentDetailPdf={parseName,dhashFromGray,hashDist,matchPages,LAYOUT};
 })();
 </script>
 
+
+<style id="full-image-viewer-style">
+#fullImageViewer{position:fixed;inset:0;margin:0;width:100%;height:100%;height:100dvh;max-width:none;max-height:none;border:0;border-radius:0;padding:0;overflow:hidden;background:#111;color:#fff;overscroll-behavior:contain}
+#fullImageViewer::backdrop{background:#111}
+#fullImageViewer[open]{display:block}
+#fullImageStage{position:absolute;inset:max(58px,env(safe-area-inset-top),env(safe-area-inset-bottom)) max(8px,env(safe-area-inset-left),env(safe-area-inset-right));display:flex;align-items:center;justify-content:center;overflow:hidden;touch-action:none;user-select:none}
+#fullImageViewerImg{display:block;max-width:100%;max-height:100%;width:auto;height:auto;object-fit:contain;flex:none;transform-origin:center;user-select:none;-webkit-user-drag:none;pointer-events:none}
+#fullImageViewer button{min-width:44px;min-height:44px;background:#fff;color:#222;border:0;border-radius:9px;padding:8px 12px;font-size:15px;touch-action:manipulation}
+#fullImageClose{position:absolute;top:max(7px,env(safe-area-inset-top));right:max(10px,env(safe-area-inset-right));z-index:1}
+#fullImageControls{position:absolute;bottom:max(7px,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);display:flex;gap:6px;align-items:center;white-space:nowrap;z-index:1}
+#fullImageControls button:disabled{opacity:.48;cursor:default}
+</style>
+<dialog id="fullImageViewer" aria-label="圖片預覽">
+ <div id="fullImageStage"><img id="fullImageViewerImg" alt="圖片預覽" draggable="false"></div>
+ <button type="button" id="fullImageClose" autofocus>✕ 關閉</button>
+ <div id="fullImageControls"><button type="button" id="fullImageMinus" aria-label="縮小">−</button><button type="button" id="fullImageReset" aria-label="回到原始比例">100%</button><button type="button" id="fullImagePlus" aria-label="放大">＋</button></div>
+</dialog>
+<script id="full-image-viewer-script">
+(function(){
+'use strict';
+const el=id=>document.getElementById(id), d=el('fullImageViewer'), stage=el('fullImageStage'), img=el('fullImageViewerImg');
+let scale=1,x=0,y=0,context=null,entry=null,pending=null,queued=null,settling=null,serial=0;
+const consumed=new WeakSet();
+const MARK='poyaImageViewer';
+const pointers=new Map();
+const clamp=(v,lo,hi)=>Math.max(lo,Math.min(hi,v));
+function draw(){
+ const maxX=Math.max(0,(img.offsetWidth*scale-stage.clientWidth)/2),maxY=Math.max(0,(img.offsetHeight*scale-stage.clientHeight)/2);
+ x=clamp(x,-maxX,maxX);y=clamp(y,-maxY,maxY);
+ img.style.transform='translate('+x+'px,'+y+'px) scale('+scale+')';
+ stage.style.cursor=scale>1?'grab':'zoom-in';
+ el('fullImageReset').textContent=Math.round(scale*100)+'%';el('fullImageMinus').disabled=scale<=1;el('fullImagePlus').disabled=scale>=6;
+}
+function reset(){scale=1;x=y=0;draw();}
+function center(p){const r=stage.getBoundingClientRect();return {x:p.x-(r.left+r.width/2),y:p.y-(r.top+r.height/2)};}
+function zoom(next,anchor={x:0,y:0},target=anchor){
+ next=clamp(next,1,6);const ratio=next/scale;
+ x=target.x-(anchor.x-x)*ratio;y=target.y-(anchor.y-y)*ratio;scale=next;draw();
+}
+// Keep the existing form DOM and in-memory draft untouched. Only record UI position.
+function snapshot(){
+ const boxes=[...document.querySelectorAll('.modalback.show,dialog[open]:not(#fullImageViewer)')];
+ const nodes=new Set();
+ for(const box of boxes){nodes.add(box);for(const node of box.querySelectorAll('*'))if(node.scrollTop||node.scrollLeft||node.scrollHeight>node.clientHeight||node.scrollWidth>node.clientWidth)nodes.add(node);}
+ return {focus:document.activeElement,bodyOverflow:document.body.style.overflow,
+  x:window.scrollX||0,y:window.scrollY||0,scroll:[...nodes].map(node=>({node,x:node.scrollLeft,y:node.scrollTop})),
+  restoration:history.scrollRestoration};
+}
+function restorePosition(ctx){
+ if(!ctx)return;
+ for(const item of ctx.scroll)if(item.node.isConnected){item.node.scrollLeft=item.x;item.node.scrollTop=item.y;}
+ if((window.scrollX||0)!==ctx.x||(window.scrollY||0)!==ctx.y)window.scrollTo({left:ctx.x,top:ctx.y,behavior:'instant'});
+}
+function restoreHistoryMode(ctx){if(ctx&&ctx.restoration!=null)try{history.scrollRestoration=ctx.restoration;}catch(e){}}
+function finishScrollSettlement(){
+ const ctx=settling;settling=null;if(!ctx)return;
+ restorePosition(ctx);restoreHistoryMode(ctx);
+}
+function finish(){
+ if(!d.open)return;
+ const ctx=context;context=null;entry=null;
+ d.close();img.removeAttribute('src');pointers.clear();reset();
+ if(ctx){
+  document.body.style.overflow=ctx.bodyOverflow;
+  if(ctx.focus?.isConnected&&typeof ctx.focus.focus==='function')try{ctx.focus.focus({preventScroll:true});}catch(e){}
+  restorePosition(ctx);
+ }
+}
+function close(){
+ if(!d.open)return;
+ const ctx=context,token=entry;
+ // Close visually now, but retain exclusive ownership of the asynchronous popstate
+ // until it actually arrives. A timeout must not release this guard.
+ if(token&&history.state?.[MARK]===token){
+  pending={token,ctx};finish();
+  try{history.back();}
+  catch(e){
+   try{const state={...history.state};delete state[MARK];history.replaceState(state,'',location.href);}catch(err){}
+   pending=null;restoreHistoryMode(ctx);
+  }
+ }else{finish();restoreHistoryMode(ctx);}
+}
+function consumePopstate(e){
+ if(consumed.has(e))return true;
+ if(!d.open&&!pending&&!e.state?.[MARK])return false;
+ consumed.add(e);e.stopImmediatePropagation();
+ const owned=pending,ctx=owned?.ctx||context;
+ const next=queued;queued=null;pending=null;
+ if(d.open)finish();
+ // A browser Forward visit to a closed preview must not reopen it or close a form.
+ if(e.state?.[MARK])try{const state={...e.state};delete state[MARK];history.replaceState(state,'',location.href);}catch(err){}
+ restorePosition(ctx);
+ // Browser history can restore scroll after popstate listeners return. Keep
+ // manual restoration through that traversal, then settle on the next frame.
+ if(next){restoreHistoryMode(ctx);open(next.src,next.alt);}
+ else if(ctx){settling=ctx;if(typeof window.requestAnimationFrame==='function')window.requestAnimationFrame(()=>{if(settling===ctx)finishScrollSettlement();});else finishScrollSettlement();}
+ return true;
+}
+function consumeEscape(e){
+ if(consumed.has(e))return true;
+ if(e.key!=='Escape'||(!d.open&&!pending))return false;
+ consumed.add(e);e.preventDefault();e.stopImmediatePropagation();if(d.open)close();return true;
+}
+window.poyaImageNavigation={consumePopstate,consumeEscape,isActive:()=>!!(d.open||pending)};
+window.addEventListener('popstate',consumePopstate,true);
+window.addEventListener('keydown',consumeEscape,true);
+function open(src,alt){
+ if(!src)return;
+ // A second preview request during Back traversal is opened only after that
+ // traversal has been consumed, never by pushing another conflicting entry.
+ if(pending){queued={src,alt};return;}
+ finishScrollSettlement();
+ if(!d.open){
+  context=snapshot();document.body.style.overflow='hidden';
+  try{d.showModal();}catch(e){document.body.style.overflow=context.bodyOverflow;context=null;return;}
+  try{history.scrollRestoration='manual';entry='image-'+Date.now()+'-'+(++serial);history.pushState({...history.state,[MARK]:entry},'',location.href);}
+  catch(e){entry=null;restoreHistoryMode(context);}
+ }
+ pointers.clear();img.alt=alt||'圖片預覽';img.src=src;reset();
+}
+window.showPhotoFull=open;window.viewPlanImage=src=>open(src,'平面圖／陳列照片');window.closePhotoFull=close;
+el('fullImageClose').onclick=close;
+el('fullImageMinus').onclick=()=>zoom(scale/1.5);el('fullImagePlus').onclick=()=>zoom(scale*1.5);el('fullImageReset').onclick=reset;
+d.addEventListener('cancel',e=>{e.preventDefault();e.stopImmediatePropagation();close();});
+d.addEventListener('keydown',consumeEscape);
+// Controls and backdrop clicks must not reach the work form's global click handlers.
+d.addEventListener('click',e=>e.stopPropagation());
+img.addEventListener('load',draw);window.addEventListener('resize',()=>{if(d.open)draw();});
+stage.addEventListener('wheel',e=>{e.preventDefault();zoom(scale*Math.exp(-e.deltaY*.003),center({x:e.clientX,y:e.clientY}));},{passive:false});
+stage.addEventListener('click',e=>{if(scale!==1)return;const r=img.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)close();});
+stage.addEventListener('dblclick',e=>{if(scale>1)reset();else zoom(2,center({x:e.clientX,y:e.clientY}));});
+const point=e=>({x:e.clientX,y:e.clientY}),mid=(a,b)=>({x:(a.x+b.x)/2,y:(a.y+b.y)/2}),distance=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
+stage.addEventListener('pointerdown',e=>{if(e.button!==0||pointers.size>=2)return;pointers.set(e.pointerId,point(e));stage.setPointerCapture(e.pointerId);});
+stage.addEventListener('pointermove',e=>{
+ if(!pointers.has(e.pointerId))return;
+ const old=[...pointers.values()],p=pointers.get(e.pointerId),q=point(e);pointers.set(e.pointerId,q);
+ if(old.length===2){const now=[...pointers.values()],dist=distance(...old);if(dist>0)zoom(scale*distance(...now)/dist,center(mid(...old)),center(mid(...now)));}
+ else if(scale>1){x+=q.x-p.x;y+=q.y-p.y;draw();}
+});
+['pointerup','pointercancel','lostpointercapture'].forEach(type=>stage.addEventListener(type,e=>pointers.delete(e.pointerId)));
+})();
+</script>
 </body></html>
